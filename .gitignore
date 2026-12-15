@@ -1,0 +1,33 @@
+# Environment files (never commit real secrets or passwords)
+.env
+.env.*
+!.env.example
+
+# Python virtual environments & caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local attachment uploads
+uploads/
+backend/uploads/
+
+# Frontend build & dependencies
+node_modules/
+frontend/dist/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local assessment brief (keep out of repository)
+Nectar_Assessment.pdf
