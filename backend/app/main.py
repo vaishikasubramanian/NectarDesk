@@ -1,11 +1,13 @@
-"""FastAPI application initialization skeleton (Module 1: no API routes yet)."""
+"""FastAPI application initialization, lifespan security checks, and API routing."""
 
 from contextlib import asynccontextmanager
 import logging
 
 from fastapi import FastAPI
 
+from app.api.routes import auth_router
 from app.core.config import get_settings
+from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -13,22 +15,26 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Configure logging on startup and log clean shutdown."""
+    """Configure logging, validate security settings on startup, and log shutdown."""
     settings = get_settings()
     setup_logging(settings.LOG_LEVEL)
+    settings.validate_security_settings()
     logger.info("Starting %s in %s mode", settings.APP_NAME, settings.APP_ENV)
     yield
     logger.info("Shutting down %s", settings.APP_NAME)
 
 
 def create_app() -> FastAPI:
-    """Instantiate FastAPI without requiring an active PostgreSQL connection."""
+    """Instantiate FastAPI lazily without requiring an active PostgreSQL connection."""
     settings = get_settings()
-    return FastAPI(
+    application = FastAPI(
         title=settings.APP_NAME,
         version="0.1.0",
         lifespan=lifespan,
     )
+    register_exception_handlers(application)
+    application.include_router(auth_router, prefix="/api/v1")
+    return application
 
 
 app = create_app()
