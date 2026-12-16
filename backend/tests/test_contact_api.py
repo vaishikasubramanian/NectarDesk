@@ -430,10 +430,10 @@ def test_contact_updates_do_not_modify_linked_user_account(
         )
 
 
-def test_openapi_documents_contact_routes_and_excludes_module_5_routes(
+def test_openapi_documents_contact_routes_and_excludes_future_routes(
     api_client: TestClient,
 ) -> None:
-    """Verify OpenAPI includes /contacts CRUD + Stage 4.4 history and excludes Module 5 routes."""
+    """Verify OpenAPI includes /contacts CRUD + Stage 4.4 history and excludes deferred modules."""
     res = api_client.get("/openapi.json")
     assert res.status_code == 200
     paths = res.json()["paths"]
@@ -444,4 +444,5 @@ def test_openapi_documents_contact_routes_and_excludes_module_5_routes(
     assert {"get", "patch"}.issubset(set(paths["/api/v1/contacts/{contact_id}"].keys()))
     assert "/api/v1/contacts/{contact_id}/tickets" in paths
     assert "get" in paths["/api/v1/contacts/{contact_id}/tickets"]
-    assert "/api/v1/sla-policies" not in paths
+    assert "/api/v1/dashboard" not in paths
+    assert "/api/v1/ai" not in paths

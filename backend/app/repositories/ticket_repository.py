@@ -53,6 +53,16 @@ _PERMITTED_VERSIONED_UPDATE_FIELDS: frozenset[str] = frozenset(
     }
 )
 
+_PERMITTED_BREACH_METADATA_FIELDS: frozenset[str] = frozenset(
+    {
+        "first_response_breached_at",
+        "resolution_breached_at",
+        "first_response_breach_notified_at",
+        "resolution_breach_notified_at",
+        "escalated_at",
+    }
+)
+
 
 def _apply_relation_loads(stmt: Any) -> Any:
     """Attach safe selectinload options for Ticket summary and detail serialization."""
@@ -260,3 +270,96 @@ def update_with_version(
     )
     result = db.execute(stmt)
     return int(result.rowcount or 0) == 1
+
+
+def lock_overdue_sla_batch(
+    db: Session,
+    *,
+    now: datetime,
+    batch_size: int = 100,
+) -> list[Ticket]:
+    """Lock a bounded batch of unpaused overdue open tickets via FOR UPDATE SKIP LOCKED."""
+    if batch_size < 1:
+        raise ValueError("batch_size must be at least 1.")
+
+    stmt = (
+        select(Ticket)
+        .where(
+            Ticket.status.not_in([TicketStatus.RESOLVED.value, TicketStatus.CLOSED.value]),
+            Ticket.sla_paused_at.is_(None),
+            or_(
+                and_(
+                    Ticket.first_responded_at.is_(None),
+                    Ticket.first_response_due_at < now,
+                    or_(
+                        Ticket.first_response_breached_at.is_(None),
+                        Ticket.first_response_breach_notified_at.is_(None),
+                    ),
+                ),
+                and_(
+                    Ticket.resolved_at.is_(None),
+                    Ticket.resolution_due_at < now,
+                    or_(
+                        Ticket.resolution_breached_at.is_(None),
+                        Ticket.resolution_breach_notified_at.is_(None),
+                    ),
+                ),
+            ),
+        )
+        .order_by(
+            Ticket.first_response_due_at.asc(),
+            Ticket.resolution_due_at.asc(),
+            Ticket.id.asc(),
+        )
+        .limit(batch_size)
+        .with_for_update(skip_locked=True)
+        .execution_options(populate_existing=True)
+    )
+    return list(db.scalars(stmt).all())
+
+
+def update_sla_breach_metadata(
+    db: Session,
+    *,
+    ticket_id: int,
+    values: dict[str, Any],
+) -> bool:
+    """Persist SLA breach/escalation timestamps without incrementing Ticket.version."""
+    if not values:
+        raise ValueError("At least one breach metadata field must be provided.")
+
+    disallowed = set(values.keys()) - _PERMITTED_BREACH_METADATA_FIELDS
+    if disallowed:
+        raise ValueError(
+            f"Disallowed field(s) in update_sla_breach_metadata: {sorted(disallowed)}"
+        )
+
+    stmt = (
+        update(Ticket)
+        .where(Ticket.id == ticket_id)
+        .values(**values)
+        .execution_options(synchronize_session=False)
+    )
+    result = db.execute(stmt)
+    return int(result.rowcount or 0) == 1
+
+
+def lock_next_expired_resolved(
+    db: Session,
+    *,
+    resolved_before: datetime,
+) -> Ticket | None:
+    """Lock the oldest expired Resolved ticket via FOR UPDATE SKIP LOCKED."""
+    stmt = (
+        select(Ticket)
+        .where(
+            Ticket.status == TicketStatus.RESOLVED.value,
+            Ticket.resolved_at.is_not(None),
+            Ticket.resolved_at < resolved_before,
+        )
+        .order_by(Ticket.resolved_at.asc(), Ticket.id.asc())
+        .limit(1)
+        .with_for_update(skip_locked=True)
+        .execution_options(populate_existing=True)
+    )
+    return db.scalar(stmt)

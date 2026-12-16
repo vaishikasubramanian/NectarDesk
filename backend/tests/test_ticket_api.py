@@ -693,7 +693,7 @@ def test_ticket_api_lifecycle_concurrency_and_error_envelopes(
 
 
 def test_ticket_api_openapi_documents_stage_4_4_only(api_client: TestClient) -> None:
-    """Verify OpenAPI exposes all Stage 4.4 routes with Bearer auth and excludes Module 5."""
+    """Verify OpenAPI exposes all Stage 4.4 routes with Bearer auth and excludes future modules."""
     res = api_client.get("/openapi.json")
     assert res.status_code == 200
     schema = res.json()
@@ -715,10 +715,8 @@ def test_ticket_api_openapi_documents_stage_4_4_only(api_client: TestClient) -> 
             assert paths[route_path][method].get("security")
 
     assert "HTTPBearer" in schema["components"]["securitySchemes"]
-    for module5_path in (
-        "/api/v1/sla-policies",
-        "/api/v1/notifications",
+    for deferred_path in (
         "/api/v1/dashboard",
         "/api/v1/ai",
     ):
-        assert module5_path not in paths
+        assert deferred_path not in paths

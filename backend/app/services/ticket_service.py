@@ -830,3 +830,35 @@ def reopen_ticket(
     if reloaded is None:
         raise NotFoundError("Ticket not found.")
     return _serialize_detail(reloaded, acting_user=acting_user)
+
+
+def sweep_expired_resolved_tickets(
+    db: Session,
+    *,
+    now: datetime | None = None,
+    batch_size: int = 100,
+) -> int:
+    """Auto-close up to batch_size expired Resolved tickets using FOR UPDATE SKIP LOCKED."""
+    if batch_size < 1:
+        raise ValueError("batch_size must be at least 1.")
+
+    effective_now = now or sla_service.utc_now()
+    resolved_before = effective_now - REOPEN_WINDOW
+    closed_count = 0
+
+    for _ in range(batch_size):
+        try:
+            ticket = ticket_repository.lock_next_expired_resolved(
+                db,
+                resolved_before=resolved_before,
+            )
+            if ticket is None:
+                db.rollback()
+                break
+            if auto_close_if_expired(db, ticket, now=effective_now):
+                closed_count += 1
+        except Exception:
+            db.rollback()
+            raise
+
+    return closed_count

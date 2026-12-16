@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Resolve NectarDesk/.env regardless of whether commands run from root or backend/
@@ -47,6 +48,25 @@ class Settings(BaseSettings):
     # Configurable attachment defaults (used in later modules)
     UPLOAD_DIR: str = "./backend/uploads"
     MAX_ATTACHMENT_SIZE_BYTES: int = 5_242_880
+
+    # Background scheduler configuration
+    BACKGROUND_SWEEP_INTERVAL_SECONDS: int = 60
+    ENABLE_BACKGROUND_SCHEDULER: bool = True
+
+    @field_validator("BACKGROUND_SWEEP_INTERVAL_SECONDS", mode="before")
+    @classmethod
+    def _validate_sweep_interval(cls, value: object) -> object:
+        """Reject boolean values and require strictly positive sweep intervals."""
+        if isinstance(value, bool):
+            raise ValueError("BACKGROUND_SWEEP_INTERVAL_SECONDS must be a positive integer.")
+        return value
+
+    @field_validator("BACKGROUND_SWEEP_INTERVAL_SECONDS")
+    @classmethod
+    def _validate_positive_sweep_interval(cls, value: int) -> int:
+        if value <= 0:
+            raise ValueError("BACKGROUND_SWEEP_INTERVAL_SECONDS must be greater than zero.")
+        return value
 
     model_config = SettingsConfigDict(
         env_file=ROOT_ENV_FILE,

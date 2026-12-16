@@ -5,12 +5,13 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.models.enums import NotificationEventType
 from app.models.notification import Notification
+from app.repositories.common import paginate_select
 
 
 def create(
@@ -89,3 +90,78 @@ def create_deduplicated(
     )
     inserted_id = db.scalar(stmt)
     return inserted_id is not None
+
+
+def get_by_id(db: Session, notification_id: int) -> Notification | None:
+    """Return a single Notification by primary key, or None if not found."""
+    stmt = select(Notification).where(Notification.id == notification_id)
+    return db.scalar(stmt)
+
+
+def list_for_recipient(
+    db: Session,
+    recipient_user_id: int,
+    *,
+    unread_only: bool = False,
+    limit: int = 20,
+    offset: int = 0,
+) -> tuple[list[Notification], int]:
+    """Return paginated notifications for a specific recipient ordered newest-first."""
+    if limit < 1 or limit > 100:
+        raise ValueError("Notification pagination limit must be between 1 and 100.")
+    if offset < 0:
+        raise ValueError("Notification pagination offset must be non-negative.")
+
+    stmt = select(Notification).where(
+        Notification.recipient_user_id == recipient_user_id
+    )
+    if unread_only:
+        stmt = stmt.where(Notification.is_read.is_(False))
+
+    stmt = stmt.order_by(Notification.created_at.desc(), Notification.id.desc())
+    return paginate_select(db, stmt, limit=limit, offset=offset)
+
+
+def count_unread(db: Session, recipient_user_id: int) -> int:
+    """Return the exact unread notification count for a recipient."""
+    stmt = select(func.count(Notification.id)).where(
+        Notification.recipient_user_id == recipient_user_id,
+        Notification.is_read.is_(False),
+    )
+    return int(db.scalar(stmt) or 0)
+
+
+def mark_read(
+    db: Session,
+    notification: Notification,
+    *,
+    read_at: datetime,
+) -> bool:
+    """Mark one unread notification as read idempotently and flush without committing."""
+    if notification.is_read:
+        return False
+
+    notification.is_read = True
+    notification.read_at = read_at
+    db.flush()
+    return True
+
+
+def mark_all_read(
+    db: Session,
+    *,
+    recipient_user_id: int,
+    read_at: datetime,
+) -> int:
+    """Mark all unread notifications for a recipient as read and return updated row count."""
+    stmt = (
+        update(Notification)
+        .where(
+            Notification.recipient_user_id == recipient_user_id,
+            Notification.is_read.is_(False),
+        )
+        .values(is_read=True, read_at=read_at)
+    )
+    result = db.execute(stmt)
+    db.flush()
+    return int(result.rowcount or 0)
