@@ -109,16 +109,77 @@ def test_migration_upgrade_downgrade_upgrade_round_trip(
             assert tables == expected_tables
 
             rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            assert rev == "a6103de016a6"
+            assert rev == "209f4173b67c"
 
             rr_rows = conn.execute(
                 text("SELECT id, last_assigned_agent_id FROM round_robin_state")
             ).fetchall()
             assert [(r[0], r[1]) for r in rr_rows] == [(1, None)]
 
-        # 3. Second downgrade -> upgrade round-trip confirms full idempotency
+            sla_rows = conn.execute(
+                text(
+                    "SELECT priority, first_response_minutes, resolution_minutes "
+                    "FROM sla_policies ORDER BY first_response_minutes ASC"
+                )
+            ).fetchall()
+            assert [(r[0], r[1], r[2]) for r in sla_rows] == [
+                ("Urgent", 60, 240),
+                ("High", 240, 1440),
+                ("Medium", 480, 2880),
+                ("Low", 1440, 4320),
+            ]
+
+        # 3. Verify non-destructive downgrade preserves existing/customized rows and re-upgrade avoids duplicates
+        with inspect_engine.begin() as conn:
+            conn.execute(
+                text(
+                    "UPDATE sla_policies SET first_response_minutes = 180 "
+                    "WHERE priority = 'High'"
+                )
+            )
+
+        command.downgrade(alembic_cfg, "a6103de016a6")
+        with inspect_engine.connect() as conn:
+            rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+            assert rev == "a6103de016a6"
+            retained_rows = conn.execute(
+                text(
+                    "SELECT priority, first_response_minutes, resolution_minutes "
+                    "FROM sla_policies ORDER BY first_response_minutes ASC"
+                )
+            ).fetchall()
+            assert len(retained_rows) == 4
+            assert ("High", 180, 1440) in [(r[0], r[1], r[2]) for r in retained_rows]
+
+        command.upgrade(alembic_cfg, "head")
+        with inspect_engine.connect() as conn:
+            rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+            assert rev == "209f4173b67c"
+            reupgraded_rows = conn.execute(
+                text(
+                    "SELECT priority, first_response_minutes, resolution_minutes "
+                    "FROM sla_policies ORDER BY first_response_minutes ASC"
+                )
+            ).fetchall()
+            assert len(reupgraded_rows) == 4
+            assert ("High", 180, 1440) in [(r[0], r[1], r[2]) for r in reupgraded_rows]
+
+        # 4. Second full downgrade -> upgrade round-trip confirms clean restoration from base
         command.downgrade(alembic_cfg, "base")
         command.upgrade(alembic_cfg, "head")
+        with inspect_engine.connect() as conn:
+            restored_rows = conn.execute(
+                text(
+                    "SELECT priority, first_response_minutes, resolution_minutes "
+                    "FROM sla_policies ORDER BY first_response_minutes ASC"
+                )
+            ).fetchall()
+            assert [(r[0], r[1], r[2]) for r in restored_rows] == [
+                ("Urgent", 60, 240),
+                ("High", 240, 1440),
+                ("Medium", 480, 2880),
+                ("Low", 1440, 4320),
+            ]
     finally:
         inspect_engine.dispose()
 

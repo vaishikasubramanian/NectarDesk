@@ -411,9 +411,17 @@ def test_attachment_comment_ticket_consistency_and_deletions(db_session: Session
     customer = _create_user(db_session, email="c@att.com", role=UserRole.CUSTOMER, company_id=company.id)
     agent = _create_user(db_session, email="a@att.com", role=UserRole.SUPPORT_AGENT)
     contact = _create_contact(db_session, company_id=company.id, email="c@att.com", user_id=customer.id)
-    policy = SlaPolicy(priority=TicketPriority.HIGH, first_response_minutes=240, resolution_minutes=1440)
-    db_session.add(policy)
-    db_session.flush()
+    policy = db_session.scalar(
+        select(SlaPolicy).where(SlaPolicy.priority == TicketPriority.HIGH.value)
+    )
+    if policy is None:
+        policy = SlaPolicy(
+            priority=TicketPriority.HIGH,
+            first_response_minutes=240,
+            resolution_minutes=1440,
+        )
+        db_session.add(policy)
+        db_session.flush()
 
     t1 = _create_ticket(
         db_session,

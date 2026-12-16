@@ -50,6 +50,47 @@ def get_active_admin_ids_for_update(db: Session) -> list[int]:
     return list(db.scalars(stmt).all())
 
 
+def get_round_robin_eligible_agent_ids(db: Session) -> list[int]:
+    """Return active and available Support Agent IDs ordered deterministically by id ASC."""
+    stmt = (
+        select(User.id)
+        .where(
+            User.role == UserRole.SUPPORT_AGENT.value,
+            User.is_active.is_(True),
+            User.is_available_for_assignment.is_(True),
+        )
+        .order_by(User.id.asc())
+    )
+    return list(db.scalars(stmt).all())
+
+
+def get_active_support_agent_for_update(db: Session, user_id: int) -> User | None:
+    """Lock and return an active Support Agent (even if unavailable for round-robin)."""
+    stmt = (
+        select(User)
+        .where(
+            User.id == user_id,
+            User.role == UserRole.SUPPORT_AGENT.value,
+            User.is_active.is_(True),
+        )
+        .with_for_update()
+    )
+    return db.scalar(stmt)
+
+
+def get_active_team_lead_ids(db: Session) -> list[int]:
+    """Return IDs of all currently active Team Lead accounts ordered by id ASC."""
+    stmt = (
+        select(User.id)
+        .where(
+            User.role == UserRole.TEAM_LEAD.value,
+            User.is_active.is_(True),
+        )
+        .order_by(User.id.asc())
+    )
+    return list(db.scalars(stmt).all())
+
+
 def get_by_email_ci(db: Session, email: str) -> User | None:
     """Return a User matching email case-insensitively with optional Company eager-loaded."""
     normalized_email = email.strip().lower()

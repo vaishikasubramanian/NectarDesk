@@ -5,8 +5,9 @@ import logging
 
 from fastapi import FastAPI
 
-from app.api.routes import auth_router
+from app.api.routes import auth_router, tickets_router
 from app.api.routes.companies import router as companies_router
+from app.api.routes.contacts import router as contacts_router
 from app.api.routes.invitations import router as invitations_router
 from app.api.routes.users import router as users_router
 from app.core.config import get_settings
@@ -38,8 +39,10 @@ def create_app() -> FastAPI:
     register_exception_handlers(application)
     application.include_router(auth_router, prefix="/api/v1")
     application.include_router(companies_router, prefix="/api/v1")
+    application.include_router(contacts_router, prefix="/api/v1")
     application.include_router(users_router, prefix="/api/v1")
     application.include_router(invitations_router, prefix="/api/v1")
+    application.include_router(tickets_router, prefix="/api/v1")
     return application
 
 
