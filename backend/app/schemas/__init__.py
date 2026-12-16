@@ -1,5 +1,10 @@
 """Pydantic v2 request and response schemas for NectarDesk backend."""
 
+from app.schemas.attachment import (
+    AttachmentResponse,
+    AttachmentUploaderSummary,
+    AttachmentUploadMetadata,
+)
 from app.schemas.auth import (
     AuthTokenResponse,
     LoginRequest,
@@ -56,6 +61,9 @@ from app.schemas.user import (
 
 __all__ = [
     "AgentAvailabilityUpdateRequest",
+    "AttachmentResponse",
+    "AttachmentUploadMetadata",
+    "AttachmentUploaderSummary",
     "AuthTokenResponse",
     "CommentAuthorSummary",
     "CompanyCreateRequest",

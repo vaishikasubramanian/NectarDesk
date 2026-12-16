@@ -2,6 +2,7 @@
 
 from app.services import (
     assignment_service,
+    attachment_service,
     auth_service,
     comment_service,
     company_service,
@@ -15,6 +16,7 @@ from app.services import (
 
 __all__ = [
     "assignment_service",
+    "attachment_service",
     "auth_service",
     "comment_service",
     "company_service",

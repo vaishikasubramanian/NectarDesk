@@ -5,7 +5,7 @@ import logging
 
 from fastapi import FastAPI
 
-from app.api.routes import auth_router, tickets_router
+from app.api.routes import attachments_router, auth_router, tickets_router
 from app.api.routes.companies import router as companies_router
 from app.api.routes.contacts import router as contacts_router
 from app.api.routes.invitations import router as invitations_router
@@ -43,6 +43,7 @@ def create_app() -> FastAPI:
     application.include_router(users_router, prefix="/api/v1")
     application.include_router(invitations_router, prefix="/api/v1")
     application.include_router(tickets_router, prefix="/api/v1")
+    application.include_router(attachments_router, prefix="/api/v1")
     return application
 
 
