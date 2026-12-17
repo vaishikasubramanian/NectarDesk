@@ -3,6 +3,7 @@
 from app.repositories import (
     company_repository,
     contact_repository,
+    dashboard_repository,
     invitation_repository,
     notification_repository,
     password_reset_repository,
@@ -20,6 +21,7 @@ from app.repositories import (
 __all__ = [
     "company_repository",
     "contact_repository",
+    "dashboard_repository",
     "invitation_repository",
     "notification_repository",
     "password_reset_repository",

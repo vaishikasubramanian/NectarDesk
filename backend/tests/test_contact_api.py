@@ -444,5 +444,5 @@ def test_openapi_documents_contact_routes_and_excludes_future_routes(
     assert {"get", "patch"}.issubset(set(paths["/api/v1/contacts/{contact_id}"].keys()))
     assert "/api/v1/contacts/{contact_id}/tickets" in paths
     assert "get" in paths["/api/v1/contacts/{contact_id}/tickets"]
-    assert "/api/v1/dashboard" not in paths
+    assert "/api/v1/dashboard" in paths
     assert "/api/v1/ai" not in paths

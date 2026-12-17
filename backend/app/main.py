@@ -15,6 +15,7 @@ from app.api.routes import (
     ai_router,
     attachments_router,
     auth_router,
+    dashboard_router,
     health_router,
     notifications_router,
     sla_policies_router,
@@ -101,6 +102,7 @@ def create_app() -> FastAPI:
     application.include_router(attachments_router, prefix="/api/v1")
     application.include_router(sla_policies_router, prefix="/api/v1")
     application.include_router(notifications_router, prefix="/api/v1")
+    application.include_router(dashboard_router, prefix="/api/v1")
     application.include_router(ai_router, prefix="/api/v1")
     return application
 

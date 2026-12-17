@@ -715,8 +715,5 @@ def test_ticket_api_openapi_documents_stage_4_4_only(api_client: TestClient) -> 
             assert paths[route_path][method].get("security")
 
     assert "HTTPBearer" in schema["components"]["securitySchemes"]
-    for deferred_path in (
-        "/api/v1/dashboard",
-        "/api/v1/ai",
-    ):
-        assert deferred_path not in paths
+    assert "/api/v1/dashboard" in paths
+    assert "/api/v1/ai" not in paths
