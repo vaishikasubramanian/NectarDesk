@@ -15,6 +15,7 @@ from app.api.routes import (
     ai_router,
     attachments_router,
     auth_router,
+    health_router,
     notifications_router,
     sla_policies_router,
     tickets_router,
@@ -91,6 +92,7 @@ def create_app() -> FastAPI:
     )
     register_exception_handlers(application)
     application.include_router(auth_router, prefix="/api/v1")
+    application.include_router(health_router, prefix="/api/v1")
     application.include_router(companies_router, prefix="/api/v1")
     application.include_router(contacts_router, prefix="/api/v1")
     application.include_router(users_router, prefix="/api/v1")

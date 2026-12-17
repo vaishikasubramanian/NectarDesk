@@ -42,6 +42,7 @@ from app.schemas.company import (
     CompanyResponse,
     CompanyUpdateRequest,
 )
+from app.schemas.health import HealthResponse
 from app.schemas.contact import (
     ContactCreateRequest,
     ContactResponse,
@@ -110,6 +111,7 @@ __all__ = [
     "CustomerTicketCreateRequest",
     "ForgotPasswordRequest",
     "ForgotPasswordResponse",
+    "HealthResponse",
     "InvitationCreateRequest",
     "InvitationCreatedResponse",
     "InvitationResponse",
