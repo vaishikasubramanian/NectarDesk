@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 import hashlib
 import hmac
+import secrets
 
 from argon2 import PasswordHasher, Type
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
@@ -38,6 +39,7 @@ class TokenPayload:
     company_id: int | None
     iat: int
     exp: int
+    token_version: int = 1
 
 
 def hash_password(plain_password: str) -> str:
@@ -96,6 +98,26 @@ def verify_invitation_code(code: str, expected_code_hash: str) -> bool:
     return hmac.compare_digest(computed, expected_code_hash)
 
 
+def generate_password_reset_token() -> str:
+    """Generate a cryptographically secure URL-safe single-use password reset token."""
+    return secrets.token_urlsafe(32)
+
+
+def hash_password_reset_token(raw_token: str) -> str:
+    """Compute the SHA-256 hex digest for a trimmed password reset token."""
+    if not isinstance(raw_token, str) or not raw_token.strip():
+        raise ValueError("Password reset token must not be empty.")
+    normalized = raw_token.strip()
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def _validate_positive_non_bool_int(value: object, field_name: str) -> int:
+    """Validate that a value is strictly a positive non-boolean integer."""
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        raise ValueError(f"{field_name} must be a positive integer.")
+    return value
+
+
 def _validate_company_id(value: object) -> int | None:
     """Validate that company_id is None or a positive non-boolean integer."""
     if value is None:
@@ -110,12 +132,15 @@ def create_access_token(
     user_id: int,
     role: UserRole | str,
     company_id: int | None = None,
+    token_version: int = 1,
     expires_delta: timedelta | None = None,
 ) -> str:
     """Create a signed HS256 JWT access token for an authenticated user."""
-    if isinstance(user_id, bool) or not isinstance(user_id, int) or user_id <= 0:
-        raise ValueError("user_id must be a positive integer.")
-
+    _validate_positive_non_bool_int(user_id, "user_id")
+    validated_token_version = _validate_positive_non_bool_int(
+        token_version,
+        "token_version",
+    )
     validated_company_id = _validate_company_id(company_id)
     validated_role = UserRole(role)
     settings = get_settings()
@@ -136,6 +161,7 @@ def create_access_token(
         "sub": str(user_id),
         "role": validated_role.value,
         "company_id": validated_company_id,
+        "token_version": validated_token_version,
         "iat": int(now.timestamp()),
         "exp": int(expire_at.timestamp()),
     }
@@ -159,12 +185,13 @@ def decode_access_token(token: str) -> TokenPayload:
     except PyJWTError as exc:
         raise InvalidTokenError() from exc
 
-    if "company_id" not in payload:
+    if "company_id" not in payload or "token_version" not in payload:
         raise InvalidTokenError()
 
     raw_sub = payload.get("sub")
     raw_role = payload.get("role")
     raw_company_id = payload.get("company_id")
+    raw_token_version = payload.get("token_version")
     raw_iat = payload.get("iat")
     raw_exp = payload.get("exp")
 
@@ -174,6 +201,10 @@ def decode_access_token(token: str) -> TokenPayload:
             raise ValueError("sub must be positive")
         role = UserRole(str(raw_role))
         company_id = _validate_company_id(raw_company_id)
+        token_version = _validate_positive_non_bool_int(
+            raw_token_version,
+            "token_version",
+        )
         iat = int(raw_iat)
         exp = int(raw_exp)
     except (TypeError, ValueError) as exc:
@@ -185,4 +216,5 @@ def decode_access_token(token: str) -> TokenPayload:
         company_id=company_id,
         iat=iat,
         exp=exp,
+        token_version=token_version,
     )

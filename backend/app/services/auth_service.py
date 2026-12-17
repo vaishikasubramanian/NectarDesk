@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+import logging
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -18,21 +20,37 @@ from app.core.exceptions import (
 from app.core.security import (
     create_access_token,
     decode_access_token,
+    generate_password_reset_token,
     hash_invitation_code,
     hash_password,
+    hash_password_reset_token,
     normalize_invitation_code,
     password_needs_rehash,
     verify_password,
 )
 from app.models.enums import UserRole
 from app.models.user import User
-from app.repositories import contact_repository, invitation_repository, user_repository
+from app.repositories import (
+    contact_repository,
+    invitation_repository,
+    password_reset_repository,
+    user_repository,
+)
 from app.schemas.auth import (
     AuthTokenResponse,
+    ForgotPasswordRequest,
+    ForgotPasswordResponse,
     LoginRequest,
     RegisterCustomerRequest,
+    ResetPasswordRequest,
+    ResetPasswordResponse,
+    ResetTokenValidateRequest,
+    ResetTokenValidateResponse,
     UserResponse,
 )
+from app.services import email_service
+
+logger = logging.getLogger(__name__)
 
 # Fixed valid Argon2id dummy hash used to equalize login timing for unknown emails.
 _DUMMY_PASSWORD_HASH = (
@@ -43,6 +61,10 @@ _DUMMY_PASSWORD_HASH = (
 _INVALID_INVITATION_MESSAGE = "Invalid or expired invitation code."
 _INVALID_CREDENTIALS_MESSAGE = "Invalid email or password."
 _INVALID_TOKEN_MESSAGE = "Invalid or expired authentication token."
+_GENERIC_FORGOT_PASSWORD_MESSAGE = (
+    "If an active account exists for that email, a password reset link has been sent."
+)
+_INVALID_RESET_TOKEN_MESSAGE = "This password reset link is invalid or has expired."
 
 
 def _extract_constraint_name(exc: IntegrityError) -> str | None:
@@ -159,6 +181,7 @@ def register_customer(
             user_id=user.id,
             role=user.role,
             company_id=user.company_id,
+            token_version=user.token_version,
         )
         decode_access_token(access_token)
         user_response = UserResponse.model_validate(user)
@@ -218,6 +241,7 @@ def authenticate_user(db: Session, payload: LoginRequest) -> AuthTokenResponse:
         user_id=user.id,
         role=user.role,
         company_id=user.company_id,
+        token_version=user.token_version,
     )
     return AuthTokenResponse(
         access_token=access_token,
@@ -237,6 +261,7 @@ def get_authenticated_user(db: Session, token: str) -> User:
     if (
         user.role != token_payload.role.value
         or user.company_id != token_payload.company_id
+        or user.token_version != token_payload.token_version
     ):
         raise UnauthorizedError(_INVALID_TOKEN_MESSAGE, code="INVALID_TOKEN")
 
@@ -249,3 +274,190 @@ def get_authenticated_user(db: Session, token: str) -> User:
         )
 
     return user
+
+
+def _is_user_eligible_for_password_reset(user: User | None) -> bool:
+    """Return whether user is active and (if Customer) linked to an active company."""
+    if user is None or not user.is_active:
+        return False
+    if user.role == UserRole.CUSTOMER.value:
+        return user.company is not None and bool(user.company.is_active)
+    return True
+
+
+def request_password_reset(
+    db: Session,
+    payload: ForgotPasswordRequest,
+    *,
+    now: datetime | None = None,
+    email_sender: Callable[..., None] | None = None,
+) -> ForgotPasswordResponse:
+    """Issue a hashed single-use reset token and deliver email atomically without enumeration."""
+    normalized_email = payload.email.strip().lower()
+    effective_now = now or datetime.now(UTC)
+    settings = get_settings()
+
+    user = user_repository.get_by_email_ci(db, normalized_email)
+    if not _is_user_eligible_for_password_reset(user):
+        # Equalize work subtly without exposing user existence or status
+        hash_password_reset_token("dummy-timing-equalizer-token")
+        return ForgotPasswordResponse(message=_GENERIC_FORGOT_PASSWORD_MESSAGE)
+
+    assert user is not None
+    raw_token = generate_password_reset_token()
+    token_hash = hash_password_reset_token(raw_token)
+    expires_at = effective_now + timedelta(
+        minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES
+    )
+    reset_link = email_service.build_password_reset_link(raw_token)
+    sender = email_sender or email_service.send_password_reset_email
+
+    try:
+        password_reset_repository.invalidate_open_tokens_for_user(
+            db,
+            user.id,
+            used_at=effective_now,
+        )
+        password_reset_repository.create(
+            db,
+            user_id=user.id,
+            token_hash=token_hash,
+            expires_at=expires_at,
+            created_at=effective_now,
+        )
+        # Deliver before committing so failed email delivery never leaves a usable token
+        sender(
+            to_email=user.email,
+            reset_link=reset_link,
+            expire_minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES,
+        )
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        logger.error("Password reset request failed safely (%s)", type(exc).__name__)
+
+    return ForgotPasswordResponse(message=_GENERIC_FORGOT_PASSWORD_MESSAGE)
+
+
+def validate_password_reset_token(
+    db: Session,
+    payload: ResetTokenValidateRequest,
+    *,
+    now: datetime | None = None,
+) -> ResetTokenValidateResponse:
+    """Validate an unused, unexpired reset token without consuming it."""
+    effective_now = now or datetime.now(UTC)
+    try:
+        token_hash = hash_password_reset_token(payload.token)
+    except ValueError as exc:
+        raise BadRequestError(
+            _INVALID_RESET_TOKEN_MESSAGE,
+            code="INVALID_OR_EXPIRED_RESET_TOKEN",
+        ) from exc
+
+    token_row = password_reset_repository.get_by_token_hash_for_update(db, token_hash)
+    if (
+        token_row is None
+        or token_row.used_at is not None
+        or token_row.expires_at <= effective_now
+    ):
+        db.rollback()
+        raise BadRequestError(
+            _INVALID_RESET_TOKEN_MESSAGE,
+            code="INVALID_OR_EXPIRED_RESET_TOKEN",
+        )
+
+    user = user_repository.get_by_id_with_company(db, token_row.user_id)
+    if not _is_user_eligible_for_password_reset(user):
+        db.rollback()
+        raise BadRequestError(
+            _INVALID_RESET_TOKEN_MESSAGE,
+            code="INVALID_OR_EXPIRED_RESET_TOKEN",
+        )
+
+    expires_at = token_row.expires_at
+    db.rollback()
+    return ResetTokenValidateResponse(expires_at=expires_at)
+
+
+def reset_password_with_token(
+    db: Session,
+    payload: ResetPasswordRequest,
+    *,
+    now: datetime | None = None,
+) -> ResetPasswordResponse:
+    """Consume a single-use token, update password_hash, and increment token_version."""
+    effective_now = now or datetime.now(UTC)
+    try:
+        token_hash = hash_password_reset_token(payload.token)
+    except ValueError as exc:
+        raise BadRequestError(
+            _INVALID_RESET_TOKEN_MESSAGE,
+            code="INVALID_OR_EXPIRED_RESET_TOKEN",
+        ) from exc
+
+    try:
+        token_row = password_reset_repository.get_by_token_hash_for_update(db, token_hash)
+        if (
+            token_row is None
+            or token_row.used_at is not None
+            or token_row.expires_at <= effective_now
+        ):
+            db.rollback()
+            raise BadRequestError(
+                _INVALID_RESET_TOKEN_MESSAGE,
+                code="INVALID_OR_EXPIRED_RESET_TOKEN",
+            )
+
+        locked_user = user_repository.get_by_id_for_update(db, token_row.user_id)
+        if not _is_user_eligible_for_password_reset(locked_user):
+            db.rollback()
+            raise BadRequestError(
+                _INVALID_RESET_TOKEN_MESSAGE,
+                code="INVALID_OR_EXPIRED_RESET_TOKEN",
+            )
+        assert locked_user is not None
+
+        # Update only password_hash and token_version; preserve role, company, and status
+        locked_user.password_hash = hash_password(payload.new_password)
+        locked_user.token_version = locked_user.token_version + 1
+        token_row.used_at = effective_now
+        password_reset_repository.invalidate_open_tokens_for_user(
+            db,
+            locked_user.id,
+            used_at=effective_now,
+            exclude_token_id=token_row.id,
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    return ResetPasswordResponse(
+        message="Your password has been reset. You may now sign in with your new password."
+    )
+
+
+def cleanup_password_reset_tokens(
+    db: Session,
+    *,
+    now: datetime | None = None,
+    retention_hours: int = 24,
+    batch_size: int = 500,
+) -> int:
+    """Delete expired or consumed password reset tokens older than the retention window."""
+    if retention_hours < 0:
+        raise ValueError("retention_hours must be non-negative.")
+    effective_now = now or datetime.now(UTC)
+    cutoff = effective_now - timedelta(hours=retention_hours)
+    try:
+        deleted = password_reset_repository.delete_expired_or_used_before(
+            db,
+            cutoff=cutoff,
+            batch_size=batch_size,
+        )
+        db.commit()
+        return deleted
+    except Exception:
+        db.rollback()
+        raise

@@ -53,20 +53,67 @@ class Settings(BaseSettings):
     BACKGROUND_SWEEP_INTERVAL_SECONDS: int = 60
     ENABLE_BACKGROUND_SCHEDULER: bool = True
 
-    @field_validator("BACKGROUND_SWEEP_INTERVAL_SECONDS", mode="before")
+    # Password reset, rate limiting, and email configuration (Mailpit in dev, SMTP in prod)
+    FRONTEND_BASE_URL: str = "http://localhost:5173"
+    PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 30
+    PASSWORD_RESET_RATE_LIMIT_REQUESTS: int = 5
+    PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS: int = 900
+    EMAIL_BACKEND: str = "smtp"
+    EMAIL_FROM_ADDRESS: str = "noreply@nectardesk.local"
+    EMAIL_FROM_NAME: str = "NectarDesk Support"
+    SMTP_HOST: str = "127.0.0.1"
+    SMTP_PORT: int = 1025
+    SMTP_USERNAME: str | None = None
+    SMTP_PASSWORD: str | None = None
+    SMTP_USE_TLS: bool = False
+    SMTP_USE_SSL: bool = False
+    SMTP_TIMEOUT_SECONDS: int = 10
+
+    @field_validator(
+        "BACKGROUND_SWEEP_INTERVAL_SECONDS",
+        "PASSWORD_RESET_TOKEN_EXPIRE_MINUTES",
+        "PASSWORD_RESET_RATE_LIMIT_REQUESTS",
+        "PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS",
+        "SMTP_PORT",
+        "SMTP_TIMEOUT_SECONDS",
+        mode="before",
+    )
     @classmethod
-    def _validate_sweep_interval(cls, value: object) -> object:
-        """Reject boolean values and require strictly positive sweep intervals."""
+    def _reject_boolean_numeric_settings(cls, value: object, info: object) -> object:
+        """Reject boolean values for positive integer settings."""
         if isinstance(value, bool):
-            raise ValueError("BACKGROUND_SWEEP_INTERVAL_SECONDS must be a positive integer.")
+            field_name = getattr(info, "field_name", "Setting")
+            raise ValueError(f"{field_name} must be a positive integer.")
         return value
 
-    @field_validator("BACKGROUND_SWEEP_INTERVAL_SECONDS")
+    @field_validator(
+        "BACKGROUND_SWEEP_INTERVAL_SECONDS",
+        "PASSWORD_RESET_TOKEN_EXPIRE_MINUTES",
+        "PASSWORD_RESET_RATE_LIMIT_REQUESTS",
+        "PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS",
+        "SMTP_TIMEOUT_SECONDS",
+    )
     @classmethod
-    def _validate_positive_sweep_interval(cls, value: int) -> int:
+    def _validate_positive_int_settings(cls, value: int, info: object) -> int:
         if value <= 0:
-            raise ValueError("BACKGROUND_SWEEP_INTERVAL_SECONDS must be greater than zero.")
+            field_name = getattr(info, "field_name", "Setting")
+            raise ValueError(f"{field_name} must be greater than zero.")
         return value
+
+    @field_validator("SMTP_PORT")
+    @classmethod
+    def _validate_smtp_port(cls, value: int) -> int:
+        if not 1 <= value <= 65535:
+            raise ValueError("SMTP_PORT must be between 1 and 65535.")
+        return value
+
+    @field_validator("EMAIL_BACKEND")
+    @classmethod
+    def _validate_email_backend(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized not in {"smtp", "console", "disabled"}:
+            raise ValueError("EMAIL_BACKEND must be 'smtp', 'console', or 'disabled'.")
+        return normalized
 
     model_config = SettingsConfigDict(
         env_file=ROOT_ENV_FILE,
@@ -103,6 +150,14 @@ class Settings(BaseSettings):
             raise ValueError("SECRET_KEY and INVITATION_PEPPER must be distinct values.")
         if self.ACCESS_TOKEN_EXPIRE_MINUTES <= 0:
             raise ValueError("ACCESS_TOKEN_EXPIRE_MINUTES must be a positive integer.")
+        if self.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES <= 0:
+            raise ValueError("PASSWORD_RESET_TOKEN_EXPIRE_MINUTES must be a positive integer.")
+        if self.SMTP_USE_TLS and self.SMTP_USE_SSL:
+            raise ValueError("SMTP_USE_TLS and SMTP_USE_SSL cannot both be enabled.")
+        if not self.FRONTEND_BASE_URL.strip().startswith(("http://", "https://")):
+            raise ValueError("FRONTEND_BASE_URL must start with http:// or https://.")
+        if self.APP_ENV.strip().lower() == "production" and self.EMAIL_BACKEND == "console":
+            raise ValueError("EMAIL_BACKEND='console' is not permitted in production.")
 
 
 @lru_cache

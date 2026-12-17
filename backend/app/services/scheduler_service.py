@@ -15,7 +15,7 @@ from fastapi import FastAPI
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
-from app.services import sla_service, ticket_service
+from app.services import auth_service, sla_service, ticket_service
 
 logger = logging.getLogger(__name__)
 
@@ -24,15 +24,17 @@ _sweep_execution_lock = threading.Lock()
 
 @dataclass(frozen=True)
 class SweepCycleReport:
-    """Result summary for one background SLA breach and auto-close sweep cycle."""
+    """Result summary for one background SLA breach, auto-close, and token-cleanup cycle."""
 
     skipped_due_to_overlap: bool
     sla_breaches_first_response: int = 0
     sla_breaches_resolution: int = 0
     sla_notifications_created: int = 0
     auto_closed_count: int = 0
+    reset_tokens_cleaned: int = 0
     sla_error: str | None = None
     auto_close_error: str | None = None
+    reset_cleanup_error: str | None = None
 
 
 def run_sweep_cycle(
@@ -57,8 +59,10 @@ def run_sweep_cycle(
         sla_res = 0
         sla_notifs = 0
         auto_closed = 0
+        reset_tokens_cleaned = 0
         sla_error: str | None = None
         auto_close_error: str | None = None
+        reset_cleanup_error: str | None = None
 
         sla_db = session_factory()
         try:
@@ -93,14 +97,31 @@ def run_sweep_cycle(
         finally:
             close_db.close()
 
+        cleanup_db = session_factory()
+        try:
+            reset_tokens_cleaned = auth_service.cleanup_password_reset_tokens(
+                cleanup_db,
+                now=now,
+                batch_size=max(batch_size, 100),
+            )
+        except Exception as exc:
+            reset_cleanup_error = type(exc).__name__
+            with suppress(Exception):
+                cleanup_db.rollback()
+            logger.error("Password reset token cleanup sweep failed (%s)", reset_cleanup_error)
+        finally:
+            cleanup_db.close()
+
         return SweepCycleReport(
             skipped_due_to_overlap=False,
             sla_breaches_first_response=sla_fr,
             sla_breaches_resolution=sla_res,
             sla_notifications_created=sla_notifs,
             auto_closed_count=auto_closed,
+            reset_tokens_cleaned=reset_tokens_cleaned,
             sla_error=sla_error,
             auto_close_error=auto_close_error,
+            reset_cleanup_error=reset_cleanup_error,
         )
     finally:
         lock.release()
@@ -172,7 +193,11 @@ class BackgroundSweepScheduler:
         self.last_report = report
         if not report.skipped_due_to_overlap:
             self.completed_ticks += 1
-        if report.sla_error is not None or report.auto_close_error is not None:
+        if (
+            report.sla_error is not None
+            or report.auto_close_error is not None
+            or report.reset_cleanup_error is not None
+        ):
             self.error_ticks += 1
         return report
 

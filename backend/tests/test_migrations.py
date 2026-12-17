@@ -72,6 +72,7 @@ def test_migration_upgrade_downgrade_upgrade_round_trip(
         "company_invitations",
         "contacts",
         "notifications",
+        "password_reset_tokens",
         "round_robin_state",
         "sla_policies",
         "ticket_assignments",
@@ -109,7 +110,18 @@ def test_migration_upgrade_downgrade_upgrade_round_trip(
             assert tables == expected_tables
 
             rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            assert rev == "209f4173b67c"
+            assert rev == "4f8e2c9a1b3d"
+
+            user_tv_col = conn.execute(
+                text(
+                    "SELECT column_default, is_nullable "
+                    "FROM information_schema.columns "
+                    "WHERE table_schema = 'public' AND table_name = 'users' "
+                    "AND column_name = 'token_version'"
+                )
+            ).fetchone()
+            assert user_tv_col is not None
+            assert user_tv_col[1] == "NO"
 
             rr_rows = conn.execute(
                 text("SELECT id, last_assigned_agent_id FROM round_robin_state")
@@ -154,7 +166,7 @@ def test_migration_upgrade_downgrade_upgrade_round_trip(
         command.upgrade(alembic_cfg, "head")
         with inspect_engine.connect() as conn:
             rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            assert rev == "209f4173b67c"
+            assert rev == "4f8e2c9a1b3d"
             reupgraded_rows = conn.execute(
                 text(
                     "SELECT priority, first_response_minutes, resolution_minutes "
@@ -194,3 +206,115 @@ def test_round_robin_state_singleton_constraint(db_session: Session) -> None:
         with db_session.begin_nested():
             db_session.add(RoundRobinState(id=2))
             db_session.flush()
+
+
+def test_password_reset_stage1_model_repository_config_and_rate_limit_error(
+    db_session: Session,
+) -> None:
+    """Verify Stage 1 token repository, User.token_version, config validation, and RateLimitError."""
+    from datetime import UTC, datetime, timedelta
+    from app.core.config import Settings
+    from app.core.exceptions import RateLimitError
+    from app.models import Company, User
+    from app.models.enums import UserRole
+    from app.repositories import password_reset_repository
+
+    # RateLimitError envelope & Retry-After header
+    rl_err = RateLimitError("Too many resets", retry_after_seconds=120)
+    assert rl_err.status_code == 429
+    assert rl_err.code == "RATE_LIMIT_EXCEEDED"
+    assert rl_err.headers == {"Retry-After": "120"}
+
+    # Config validation checks for email/password reset settings
+    valid_cfg = Settings(
+        _env_file=None,
+        DATABASE_URL="postgresql+psycopg://u:p@localhost:5432/nectardesk_test_db",
+        TEST_DATABASE_URL="postgresql+psycopg://u:p@localhost:5432/nectardesk_test_db",
+        SECRET_KEY="unit-test-jwt-secret-key-at-least-48-characters-long-001",
+        INVITATION_PEPPER="unit-test-invitation-pepper-at-least-48-characters-001",
+    )
+    valid_cfg.validate_security_settings()
+
+    with pytest.raises(ValueError):
+        Settings(
+            _env_file=None,
+            DATABASE_URL="postgresql+psycopg://u:p@localhost:5432/nectardesk_test_db",
+            SECRET_KEY="unit-test-jwt-secret-key-at-least-48-characters-long-001",
+            INVITATION_PEPPER="unit-test-invitation-pepper-at-least-48-characters-001",
+            APP_ENV="production",
+            EMAIL_BACKEND="console",
+        ).validate_security_settings()
+
+    with pytest.raises(ValueError):
+        Settings(
+            _env_file=None,
+            DATABASE_URL="postgresql+psycopg://u:p@localhost:5432/nectardesk_test_db",
+            SECRET_KEY="unit-test-jwt-secret-key-at-least-48-characters-long-001",
+            INVITATION_PEPPER="unit-test-invitation-pepper-at-least-48-characters-001",
+            SMTP_USE_TLS=True,
+            SMTP_USE_SSL=True,
+        ).validate_security_settings()
+
+    company = Company(name="Stage1 Reset Test Co", is_active=True)
+    db_session.add(company)
+    db_session.flush()
+
+    user = User(
+        company_id=company.id,
+        full_name="Reset User",
+        email="stage1.reset@example.com",
+        password_hash="argon2-placeholder-hash",
+        role=UserRole.CUSTOMER.value,
+        is_active=True,
+        is_available_for_assignment=False,
+    )
+    db_session.add(user)
+    db_session.flush()
+    assert user.token_version == 1
+
+    now = datetime.now(UTC)
+    tok1 = password_reset_repository.create(
+        db_session,
+        user_id=user.id,
+        token_hash="a" * 64,
+        expires_at=now + timedelta(minutes=30),
+        created_at=now,
+    )
+    tok2 = password_reset_repository.create(
+        db_session,
+        user_id=user.id,
+        token_hash="b" * 64,
+        expires_at=now + timedelta(minutes=30),
+        created_at=now,
+    )
+    assert tok1.used_at is None
+    assert tok2.used_at is None
+
+    # Invalidate open tokens excluding tok2
+    invalidated = password_reset_repository.invalidate_open_tokens_for_user(
+        db_session,
+        user.id,
+        used_at=now,
+        exclude_token_id=tok2.id,
+    )
+    assert invalidated == 1
+    db_session.expire_all()
+    assert password_reset_repository.get_by_token_hash_for_update(db_session, "a" * 64).used_at is not None
+    locked_tok2 = password_reset_repository.get_by_token_hash_for_update(db_session, "b" * 64)
+    assert locked_tok2 is not None and locked_tok2.used_at is None and locked_tok2.user.id == user.id
+
+    # Cleanup removes stale rows strictly before cutoff
+    deleted = password_reset_repository.delete_expired_or_used_before(
+        db_session,
+        cutoff=now + timedelta(seconds=1),
+    )
+    assert deleted == 1
+    assert password_reset_repository.get_by_token_hash_for_update(db_session, "a" * 64) is None
+    assert password_reset_repository.get_by_token_hash_for_update(db_session, "b" * 64) is not None
+
+    # DB constraint checks: token_version >= 1
+    with pytest.raises(IntegrityError):
+        with db_session.begin_nested():
+            user.token_version = 0
+            db_session.flush()
+    db_session.rollback()

@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     Index,
+    Integer,
     String,
     UniqueConstraint,
     func,
@@ -52,6 +53,12 @@ class User(Base):
         nullable=False,
         server_default=text("true"),
     )
+    token_version: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        server_default=text("1"),
+        default=1,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -84,6 +91,7 @@ class User(Base):
             "OR (role <> 'Customer' AND company_id IS NULL)",
             name="chk_users_customer_company",
         ),
+        CheckConstraint("token_version >= 1", name="chk_users_token_version"),
         Index("uq_users_email_lower", func.lower(email), unique=True),
         Index(
             "ix_users_round_robin_pool",

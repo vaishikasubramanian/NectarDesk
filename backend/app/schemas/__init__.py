@@ -7,8 +7,14 @@ from app.schemas.attachment import (
 )
 from app.schemas.auth import (
     AuthTokenResponse,
+    ForgotPasswordRequest,
+    ForgotPasswordResponse,
     LoginRequest,
     RegisterCustomerRequest,
+    ResetPasswordRequest,
+    ResetPasswordResponse,
+    ResetTokenValidateRequest,
+    ResetTokenValidateResponse,
     UserResponse,
 )
 from app.schemas.comment import (
@@ -80,6 +86,8 @@ __all__ = [
     "ContactUpdateRequest",
     "CustomerCommentCreateRequest",
     "CustomerTicketCreateRequest",
+    "ForgotPasswordRequest",
+    "ForgotPasswordResponse",
     "InvitationCreateRequest",
     "InvitationCreatedResponse",
     "InvitationResponse",
@@ -91,6 +99,10 @@ __all__ = [
     "PaginationParams",
     "PublicCommentResponse",
     "RegisterCustomerRequest",
+    "ResetPasswordRequest",
+    "ResetPasswordResponse",
+    "ResetTokenValidateRequest",
+    "ResetTokenValidateResponse",
     "SlaPolicyResponse",
     "SlaPolicyUpdateRequest",
     "TicketAssignRequest",

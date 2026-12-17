@@ -98,6 +98,33 @@ class BusinessRuleError(AppError):
     default_code = "BUSINESS_RULE_VIOLATION"
 
 
+class RateLimitError(AppError):
+    """Raised when a caller exceeds an endpoint's rate limit (HTTP 429)."""
+
+    default_status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    default_code = "RATE_LIMIT_EXCEEDED"
+
+    def __init__(
+        self,
+        message: str = "Too many requests. Please try again later.",
+        *,
+        code: str | None = None,
+        retry_after_seconds: int | None = None,
+        details: Any = None,
+    ) -> None:
+        headers = (
+            {"Retry-After": str(retry_after_seconds)}
+            if retry_after_seconds is not None and retry_after_seconds > 0
+            else None
+        )
+        super().__init__(
+            message,
+            code=code,
+            details=details,
+            headers=headers,
+        )
+
+
 def build_error_payload(
     *,
     code: str,

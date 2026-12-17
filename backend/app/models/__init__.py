@@ -16,6 +16,7 @@ from app.models.enums import (
     UserRole,
 )
 from app.models.notification import Notification
+from app.models.password_reset_token import PasswordResetToken
 from app.models.round_robin_state import RoundRobinState
 from app.models.sla_policy import SlaPolicy
 from app.models.ticket import Ticket
@@ -50,4 +51,5 @@ __all__ = [
     "TicketStatusHistory",
     "TicketAssignment",
     "Notification",
+    "PasswordResetToken",
 ]
