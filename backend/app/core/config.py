@@ -4,8 +4,9 @@ from functools import lru_cache
 import math
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL
 
 # Resolve NectarDesk/.env regardless of whether commands run from root or backend/
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -37,8 +38,13 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     LOG_LEVEL: str = "INFO"
 
-    # Required for Module 1 startup
-    DATABASE_URL: str
+    # Required for Module 1 startup (or assembled safely from POSTGRES_* parts in Docker)
+    DATABASE_URL: str | None = None
+    POSTGRES_HOST: str | None = None
+    POSTGRES_PORT: int = 5432
+    POSTGRES_USER: str | None = None
+    POSTGRES_PASSWORD: str | None = None
+    POSTGRES_DB: str | None = None
 
     # Security and testing configuration (validated on demand without fallback secrets)
     TEST_DATABASE_URL: str | None = None
@@ -101,6 +107,7 @@ class Settings(BaseSettings):
     AI_REPLY_MAX_CANDIDATES: int = 100
 
     @field_validator(
+        "POSTGRES_PORT",
         "BACKGROUND_SWEEP_INTERVAL_SECONDS",
         "PASSWORD_RESET_TOKEN_EXPIRE_MINUTES",
         "PASSWORD_RESET_RATE_LIMIT_REQUESTS",
@@ -123,6 +130,7 @@ class Settings(BaseSettings):
         return value
 
     @field_validator(
+        "POSTGRES_PORT",
         "BACKGROUND_SWEEP_INTERVAL_SECONDS",
         "PASSWORD_RESET_TOKEN_EXPIRE_MINUTES",
         "PASSWORD_RESET_RATE_LIMIT_REQUESTS",
@@ -138,11 +146,12 @@ class Settings(BaseSettings):
             raise ValueError(f"{field_name} must be greater than zero.")
         return value
 
-    @field_validator("SMTP_PORT")
+    @field_validator("POSTGRES_PORT", "SMTP_PORT")
     @classmethod
-    def _validate_smtp_port(cls, value: int) -> int:
+    def _validate_port_range(cls, value: int, info: object) -> int:
+        field_name = getattr(info, "field_name", "PORT")
         if not 1 <= value <= 65535:
-            raise ValueError("SMTP_PORT must be between 1 and 65535.")
+            raise ValueError(f"{field_name} must be between 1 and 65535.")
         return value
 
     @field_validator("AI_REPLY_TOP_K")
@@ -214,6 +223,32 @@ class Settings(BaseSettings):
         if normalized not in {"smtp", "console", "disabled"}:
             raise ValueError("EMAIL_BACKEND must be 'smtp', 'console', or 'disabled'.")
         return normalized
+
+    @model_validator(mode="after")
+    def _resolve_database_url(self) -> "Settings":
+        """Assemble DATABASE_URL via URL.create when discrete POSTGRES_* parts are provided."""
+        if self.POSTGRES_HOST is not None and self.POSTGRES_HOST.strip():
+            if not self.POSTGRES_USER or not self.POSTGRES_USER.strip():
+                raise ValueError("POSTGRES_USER must be configured when POSTGRES_HOST is set.")
+            if not self.POSTGRES_PASSWORD:
+                raise ValueError(
+                    "POSTGRES_PASSWORD must be configured when POSTGRES_HOST is set."
+                )
+            if not self.POSTGRES_DB or not self.POSTGRES_DB.strip():
+                raise ValueError("POSTGRES_DB must be configured when POSTGRES_HOST is set.")
+            self.DATABASE_URL = URL.create(
+                drivername="postgresql+psycopg",
+                username=self.POSTGRES_USER.strip(),
+                password=self.POSTGRES_PASSWORD,
+                host=self.POSTGRES_HOST.strip(),
+                port=self.POSTGRES_PORT,
+                database=self.POSTGRES_DB.strip(),
+            ).render_as_string(hide_password=False)
+            return self
+
+        if self.DATABASE_URL is None or not self.DATABASE_URL.strip():
+            raise ValueError("DATABASE_URL must be configured.")
+        return self
 
     model_config = SettingsConfigDict(
         env_file=ROOT_ENV_FILE,
