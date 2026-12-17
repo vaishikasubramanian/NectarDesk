@@ -4,7 +4,7 @@ export function ErrorBanner({ message, code, onDismiss }) {
   return (
     <div
       role="alert"
-      className="flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+      className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 shadow-sm"
     >
       <div className="space-y-0.5">
         {code && (
@@ -12,13 +12,13 @@ export function ErrorBanner({ message, code, onDismiss }) {
             {code}
           </p>
         )}
-        <p>{message}</p>
+        <p className="leading-relaxed">{message}</p>
       </div>
       {onDismiss && (
         <button
           type="button"
           onClick={onDismiss}
-          className="rounded px-2 py-0.5 text-xs font-medium text-red-700 hover:bg-red-100"
+          className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-red-700 transition-colors hover:bg-red-100"
           aria-label="Dismiss error"
         >
           Dismiss

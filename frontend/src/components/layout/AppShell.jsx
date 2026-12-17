@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { getNavigationForRole } from '../../constants/roles';
 import { useAuth } from '../../context/AuthContext';
 import { RoleBadge } from '../common/RoleBadge';
@@ -78,9 +78,21 @@ function NavIcon({ name }) {
 export function AppShell({ children }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems = getNavigationForRole(user?.role);
+
+  function getActiveSectionTitle(pathname) {
+    if (pathname.startsWith('/tickets/new')) return 'New Ticket';
+    if (/^\/tickets\/\d+/.test(pathname)) return 'Ticket Details';
+    const matched = navItems.find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
+    if (matched) return matched.label;
+    if (pathname === '/unauthorized') return 'Access Restricted';
+    return 'Workspace';
+  }
+
+  const sectionTitle = getActiveSectionTitle(location.pathname);
 
   function handleLogout() {
     logout();
@@ -89,9 +101,9 @@ export function AppShell({ children }) {
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-slate-900 text-slate-100">
-      <div>
-        <div className="flex items-center gap-2.5 border-b border-slate-800 px-5 py-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex shrink-0 items-center gap-2.5 border-b border-slate-800 px-5 py-4">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white shadow-sm">
             ND
           </div>
           <div>
@@ -100,7 +112,10 @@ export function AppShell({ children }) {
           </div>
         </div>
 
-        <nav className="space-y-1 px-3 py-4" aria-label="Primary Navigation">
+        <nav
+          className="flex-1 space-y-1 overflow-y-auto px-3 py-4"
+          aria-label="Primary Navigation"
+        >
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -109,8 +124,8 @@ export function AppShell({ children }) {
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-brand-600 text-white'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    ? 'bg-brand-600 text-white shadow-sm'
+                    : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
                 }`
               }
             >
@@ -121,7 +136,7 @@ export function AppShell({ children }) {
         </nav>
       </div>
 
-      <div className="border-t border-slate-800 p-4">
+      <div className="shrink-0 border-t border-slate-800 p-4">
         <div className="mb-3 space-y-1">
           <p className="truncate text-sm font-medium text-white">{user?.full_name}</p>
           <p className="truncate text-xs text-slate-400">{user?.email}</p>
@@ -130,7 +145,7 @@ export function AppShell({ children }) {
         <button
           type="button"
           onClick={handleLogout}
-          className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-left text-xs font-medium text-slate-200 hover:bg-slate-700"
+          className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-left text-xs font-medium text-slate-200 transition-colors hover:bg-slate-700"
         >
           Sign out
         </button>
@@ -140,21 +155,25 @@ export function AppShell({ children }) {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <aside className="hidden w-64 shrink-0 md:block">{sidebarContent}</aside>
+      <aside className="hidden w-64 shrink-0 md:sticky md:top-0 md:block md:h-screen">
+        {sidebarContent}
+      </aside>
 
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-40 flex md:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/50"
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-50 w-64 max-w-[80vw]">{sidebarContent}</aside>
+          <aside className="relative z-50 h-full w-64 max-w-[80vw] shadow-xl">
+            {sidebarContent}
+          </aside>
         </div>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -166,17 +185,24 @@ export function AppShell({ children }) {
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
-            <span className="text-sm font-semibold text-slate-800 md:hidden">NectarDesk</span>
+            <span className="text-sm font-semibold text-slate-900 md:hidden">NectarDesk</span>
+            <div className="hidden items-center gap-2 md:flex">
+              <span className="text-xs font-medium text-slate-400">NectarDesk</span>
+              <span className="text-slate-300" aria-hidden="true">/</span>
+              <span className="text-sm font-semibold text-slate-800">{sectionTitle}</span>
+            </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden text-xs text-slate-500 sm:inline">{user?.full_name}</span>
+            <span className="hidden text-xs font-medium text-slate-600 sm:inline">
+              {user?.full_name}
+            </span>
             {user?.role && <RoleBadge role={user.role} />}
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6">
-          <div className="mx-auto max-w-6xl">{children || <Outlet />}</div>
+        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-7xl">{children || <Outlet />}</div>
         </main>
       </div>
     </div>

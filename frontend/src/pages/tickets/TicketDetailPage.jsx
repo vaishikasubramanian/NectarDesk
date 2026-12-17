@@ -779,33 +779,54 @@ export function TicketDetailPage() {
     isLeadOrAdmin && ticket.status !== 'Resolved' && ticket.status !== 'Closed';
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+    <div className="space-y-6">
+      <section className="nd-page-header">
+        <div className="min-w-0 flex-1">
           <Link
             to="/tickets"
-            className="text-xs font-medium text-brand-600 hover:text-brand-700"
+            className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700"
           >
             ← Back to tickets
           </Link>
-          <h1 className="mt-1 text-xl font-semibold text-slate-900">
+          <h1 className="mt-1.5 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
             Ticket #{ticket.id} · {ticket.title}
           </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <StatusBadge status={ticket.status} />
             <PriorityBadge priority={ticket.priority} />
             <SlaTimerBadge ticket={ticket} isStaff={!isCustomer} />
-            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+            <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
               {ticket.category}
             </span>
             {!isCustomer && (
-              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-mono text-slate-600">
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600">
                 v{ticket.version}
               </span>
             )}
           </div>
         </div>
-      </div>
+
+        <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 pt-3 text-xs lg:border-t-0 lg:pt-0">
+          <div>
+            <dt className="text-slate-400">Company</dt>
+            <dd className="mt-0.5 font-medium text-slate-800">
+              {ticket.company?.name || `#${ticket.company_id}`}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-400">Assignee</dt>
+            <dd className="mt-0.5 font-medium text-slate-800">
+              {ticket.assigned_to_user?.full_name || 'Unassigned'}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-400">Updated</dt>
+            <dd className="mt-0.5 font-medium text-slate-700">
+              {formatTimestamp(ticket.updated_at)}
+            </dd>
+          </div>
+        </dl>
+      </section>
 
       <ConflictBanner
         visible={Boolean(conflictMessage)}
@@ -826,26 +847,26 @@ export function TicketDetailPage() {
       {actionSuccess && (
         <div
           role="status"
-          className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 shadow-sm"
         >
           {actionSuccess}
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <div className="space-y-5 lg:col-span-2">
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+        <div className="space-y-6 lg:col-span-8">
+          <section className="nd-card p-5 sm:p-6">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
               Description
             </h2>
-            <p className="mt-2 whitespace-pre-wrap text-sm text-slate-800">
+            <p className="mt-2.5 whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
               {ticket.description}
             </p>
 
             {ticket.status === 'Resolved' && (
               <form
                 onSubmit={handleReopen}
-                className="mt-5 rounded-lg border border-indigo-200 bg-indigo-50/50 p-4"
+                className="mt-5 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4"
               >
                 <p className="text-sm font-semibold text-slate-900">Reopen Resolved Ticket</p>
                 <p className="mt-0.5 text-xs text-slate-600">
@@ -858,12 +879,12 @@ export function TicketDetailPage() {
                     onChange={(e) => setReopenReason(e.target.value)}
                     placeholder="Reason for reopening (optional)"
                     aria-label="Reason for reopening"
-                    className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600"
+                    className="nd-input flex-1"
                   />
                   <button
                     type="submit"
                     disabled={savingReopen}
-                    className="rounded-lg bg-brand-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+                    className="nd-btn-primary shrink-0"
                   >
                     {savingReopen ? 'Reopening...' : 'Reopen Ticket'}
                   </button>
@@ -871,6 +892,74 @@ export function TicketDetailPage() {
               </form>
             )}
           </section>
+
+          {!isCustomer && (
+            <AiCopilotCard
+              ticket={ticket}
+              isStaff={!isCustomer}
+              categorySuggestion={
+                categorySuggestion &&
+                categorySuggestion.ticket_id === ticket.id &&
+                categorySuggestion.version === ticket.version
+                  ? categorySuggestion
+                  : null
+              }
+              loadingCategory={loadingCategoryAi}
+              categoryError={categoryAiError}
+              applyingCategory={applyingAiCategory}
+              confirmingCategory={confirmingCategory}
+              refreshingCategory={refreshingCategoryAi}
+              onRetryCategory={() => fetchLiveCategorySuggestion(ticket.id)}
+              onApplyCategory={handleApplyAiCategory}
+              onConfirmCategory={handleConfirmCurrentCategory}
+              onRefreshCategory={handleRefreshAiCategory}
+              prioritySuggestion={
+                prioritySuggestion &&
+                prioritySuggestion.ticket_id === ticket.id &&
+                prioritySuggestion.version === ticket.version
+                  ? prioritySuggestion
+                  : null
+              }
+              loadingPriority={loadingPriorityAi}
+              priorityError={priorityAiError}
+              applyingPriority={applyingAiPriority}
+              confirmingPriority={confirmingPriority}
+              refreshingPriority={refreshingPriorityAi}
+              onRetryPriority={() => fetchLivePrioritySuggestion(ticket.id)}
+              onApplyPriority={handleApplyAiPriority}
+              onConfirmPriority={handleConfirmCurrentPriority}
+              onRefreshPriority={handleRefreshAiPriority}
+              sentimentState={
+                sentimentState && sentimentState.ticket_id === ticket.id
+                  ? sentimentState
+                  : null
+              }
+              loadingSentiment={loadingSentimentAi}
+              sentimentError={sentimentAiError}
+              reviewingSentiment={reviewingSentiment}
+              refreshingSentiment={refreshingSentimentAi}
+              onExpandSentiment={() => {
+                if (!sentimentState && !loadingSentimentAi && 'ai_sentiment_label' in ticket) {
+                  fetchLiveSentiment(ticket.id);
+                }
+              }}
+              onRetrySentiment={() => fetchLiveSentiment(ticket.id)}
+              onReviewSentiment={handleReviewSentiment}
+              onRefreshSentiment={handleRefreshSentiment}
+              replySuggestion={replySuggestion}
+              loadingReply={loadingReplyAi}
+              replyError={replyAiError}
+              hasComposerDraft={Boolean(commentDraftBody.trim())}
+              onExpandReply={() => {
+                if (!replySuggestion && !loadingReplyAi) {
+                  handleGenerateReplySuggestion();
+                }
+              }}
+              onGenerateReply={handleGenerateReplySuggestion}
+              onRegenerateReply={handleRegenerateReplySuggestion}
+              onInsertReplyDraft={handleInsertReplyDraft}
+            />
+          )}
 
           <CommentThread
             ticketId={ticket.id}
@@ -898,8 +987,8 @@ export function TicketDetailPage() {
           />
         </div>
 
-        <aside className="space-y-5">
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <aside className="space-y-5 lg:col-span-4">
+          <section className="nd-card p-5">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
               Ticket Details
             </h2>
@@ -969,7 +1058,7 @@ export function TicketDetailPage() {
 
           {!isCustomer && (
             <>
-              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <section className="nd-card p-5">
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
                   Workflow Status
                 </h2>
@@ -989,7 +1078,7 @@ export function TicketDetailPage() {
                         id="next-status"
                         value={nextStatus}
                         onChange={(e) => setNextStatus(e.target.value)}
-                        className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900"
+                        className="nd-input mt-1"
                       >
                         {allowedNextStatuses.map((st) => (
                           <option key={st} value={st}>
@@ -1008,13 +1097,13 @@ export function TicketDetailPage() {
                         value={statusNote}
                         onChange={(e) => setStatusNote(e.target.value)}
                         placeholder="Optional status note"
-                        className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900"
+                        className="nd-input mt-1"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={savingStatus}
-                      className="w-full rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-900 disabled:opacity-60"
+                      className="w-full rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-900 disabled:opacity-60"
                     >
                       {savingStatus ? 'Updating...' : 'Update Status'}
                     </button>
@@ -1023,7 +1112,7 @@ export function TicketDetailPage() {
               </section>
 
               {canAssignTicket && (
-                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <section className="nd-card p-5">
                   <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
                     Manual Assignment
                   </h2>
@@ -1037,7 +1126,7 @@ export function TicketDetailPage() {
                           id="assign-agent-select"
                           value={assignToId}
                           onChange={(e) => setAssignToId(e.target.value)}
-                          className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900"
+                          className="nd-input mt-1"
                         >
                           <option value="">Select active Support Agent...</option>
                           {agents.map((agent) => (
@@ -1060,14 +1149,14 @@ export function TicketDetailPage() {
                           value={assignToId}
                           onChange={(e) => setAssignToId(e.target.value)}
                           placeholder="Enter active agent ID"
-                          className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900"
+                          className="nd-input mt-1"
                         />
                       </div>
                     )}
                     <button
                       type="submit"
                       disabled={savingAssign}
-                      className="w-full rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+                      className="nd-btn-primary w-full py-2 text-xs"
                     >
                       {savingAssign ? 'Assigning...' : 'Assign Ticket'}
                     </button>
@@ -1075,74 +1164,8 @@ export function TicketDetailPage() {
                 </section>
               )}
 
-              <AiCopilotCard
-                ticket={ticket}
-                isStaff={!isCustomer}
-                categorySuggestion={
-                  categorySuggestion &&
-                  categorySuggestion.ticket_id === ticket.id &&
-                  categorySuggestion.version === ticket.version
-                    ? categorySuggestion
-                    : null
-                }
-                loadingCategory={loadingCategoryAi}
-                categoryError={categoryAiError}
-                applyingCategory={applyingAiCategory}
-                confirmingCategory={confirmingCategory}
-                refreshingCategory={refreshingCategoryAi}
-                onRetryCategory={() => fetchLiveCategorySuggestion(ticket.id)}
-                onApplyCategory={handleApplyAiCategory}
-                onConfirmCategory={handleConfirmCurrentCategory}
-                onRefreshCategory={handleRefreshAiCategory}
-                prioritySuggestion={
-                  prioritySuggestion &&
-                  prioritySuggestion.ticket_id === ticket.id &&
-                  prioritySuggestion.version === ticket.version
-                    ? prioritySuggestion
-                    : null
-                }
-                loadingPriority={loadingPriorityAi}
-                priorityError={priorityAiError}
-                applyingPriority={applyingAiPriority}
-                confirmingPriority={confirmingPriority}
-                refreshingPriority={refreshingPriorityAi}
-                onRetryPriority={() => fetchLivePrioritySuggestion(ticket.id)}
-                onApplyPriority={handleApplyAiPriority}
-                onConfirmPriority={handleConfirmCurrentPriority}
-                onRefreshPriority={handleRefreshAiPriority}
-                sentimentState={
-                  sentimentState && sentimentState.ticket_id === ticket.id
-                    ? sentimentState
-                    : null
-                }
-                loadingSentiment={loadingSentimentAi}
-                sentimentError={sentimentAiError}
-                reviewingSentiment={reviewingSentiment}
-                refreshingSentiment={refreshingSentimentAi}
-                onExpandSentiment={() => {
-                  if (!sentimentState && !loadingSentimentAi && 'ai_sentiment_label' in ticket) {
-                    fetchLiveSentiment(ticket.id);
-                  }
-                }}
-                onRetrySentiment={() => fetchLiveSentiment(ticket.id)}
-                onReviewSentiment={handleReviewSentiment}
-                onRefreshSentiment={handleRefreshSentiment}
-                replySuggestion={replySuggestion}
-                loadingReply={loadingReplyAi}
-                replyError={replyAiError}
-                hasComposerDraft={Boolean(commentDraftBody.trim())}
-                onExpandReply={() => {
-                  if (!replySuggestion && !loadingReplyAi) {
-                    handleGenerateReplySuggestion();
-                  }
-                }}
-                onGenerateReply={handleGenerateReplySuggestion}
-                onRegenerateReply={handleRegenerateReplySuggestion}
-                onInsertReplyDraft={handleInsertReplyDraft}
-              />
-
               {canEditStaffFields && (
-                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <section className="nd-card p-5">
                   <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
                     Edit Ticket Fields
                   </h2>
@@ -1156,10 +1179,10 @@ export function TicketDetailPage() {
                         type="text"
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
-                        className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900"
+                        className="nd-input mt-1"
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2.5">
                       <div>
                         <label htmlFor="edit-category" className="block text-xs font-medium text-slate-600">
                           Category
@@ -1168,7 +1191,7 @@ export function TicketDetailPage() {
                           id="edit-category"
                           value={editCategory}
                           onChange={(e) => setEditCategory(e.target.value)}
-                          className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                          className="nd-input mt-1 px-2.5 py-1.5 text-xs"
                         >
                           {TICKET_CATEGORIES.map((cat) => (
                             <option key={cat} value={cat}>
@@ -1185,7 +1208,7 @@ export function TicketDetailPage() {
                           id="edit-priority"
                           value={editPriority}
                           onChange={(e) => setEditPriority(e.target.value)}
-                          className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                          className="nd-input mt-1 px-2.5 py-1.5 text-xs"
                         >
                           {TICKET_PRIORITIES.map((pr) => (
                             <option key={pr} value={pr}>
@@ -1204,13 +1227,13 @@ export function TicketDetailPage() {
                         rows={3}
                         value={editDescription}
                         onChange={(e) => setEditDescription(e.target.value)}
-                        className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900"
+                        className="nd-input mt-1"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={savingEdit}
-                      className="w-full rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+                      className="nd-btn-primary w-full py-2 text-xs"
                     >
                       {savingEdit ? 'Saving...' : 'Save Changes'}
                     </button>
@@ -1218,9 +1241,9 @@ export function TicketDetailPage() {
                 </section>
               )}
 
-              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <section className="nd-card p-5">
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-                  Staff SLA & Escalation
+                  Staff SLA &amp; Escalation
                 </h2>
                 <dl className="mt-3 space-y-2 text-xs">
                   <div className="flex justify-between gap-2">

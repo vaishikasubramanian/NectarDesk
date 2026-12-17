@@ -2,7 +2,7 @@
 
 **Project:** NectarDesk (Project 1: Support Ticket System CRM)
 **Source Basis:** `AGENTS.md`, `PROJECT_REQUIREMENTS.md`, `Nectar_Assessment.pdf`
-**Document Status:** Approved Architecture Baseline (Pre-Database Schema & Pre-Implementation)
+**Document Status:** Implemented Architecture Documentation *(Aligned with codebase and Alembic revision `9c3d7e2a4b1f`)*
 
 ---
 
@@ -42,6 +42,7 @@ flowchart TB
     BG --> SVC
     DAL --> DB
     SVC --> FS
+    SVC -->|"SMTP Password Reset (Mailpit / TLS SMTP)"| MAIL["Mailpit (Dev Inbox) / SMTP Relay"]
 ```
 
 ---
@@ -58,28 +59,31 @@ flowchart TB
   - *Single generic dashboard/page:* Clutters customer views with internal agent tools and complicates role isolation.
 - **Why appropriate:** Matches `AGENTS.md`, builds quickly with Vite, and cleanly isolates Customer Portal vs. Internal Support views.
 
-### Proposed Frontend Module Layout
+### Implemented Frontend Module Layout
 
 ```text
 frontend/src/
-├── api/                  # Axios instance, interceptors, domain API functions
-├── context/              # AuthContext, NotificationContext (polling/refresh)
+├── App.jsx / main.jsx
+├── api/                  # Axios client (/api/v1), 401/409 error normalizers, domain APIs
+│                         # (ai, attachments, auth, client, crm, dashboard, invitations,
+│                         #  notifications, slaPolicies, tickets, users)
+├── constants/            # Exact backend roles/nav manifest (roles.js) & ticket enums (tickets.js)
+├── context/              # AuthContext (JWT hydration, session expiry notice, login/register/logout)
 ├── components/
-│   ├── common/           # LoadingSpinner, EmptyState, ErrorBanner, Modal, Badge
-│   ├── layout/           # AppShell, Sidebar/Nav by role, NotificationBell
-│   ├── tickets/          # TicketTable, StatusBadge, SlaTimerBadge, CommentThread,
-│   │                     # InternalNoteToggle, AttachmentUploader, ConflictBanner
-│   └── ai/               # AiClassificationBadge, SentimentFlag, AiReplyDraftPanel
+│   ├── common/           # EmptyState, ErrorBanner, LoadingSpinner, Pagination, RoleBadge
+│   ├── layout/           # AppShell (sticky role sidebar, mobile drawer, section header)
+│   ├── tickets/          # AttachmentPanel, CommentThread, ConflictBanner, TicketBadges
+│   └── ai/               # AiCopilotCard (staff-only Category/Priority, Sentiment, Reply Draft, Info)
 ├── pages/
-│   ├── auth/             # LoginPage, CustomerRegisterPage (invitation code)
-│   ├── customer/         # CustomerDashboardPage, CustomerTicketsPage,
-│   │                     # CreateTicketPage, CustomerTicketDetailPage
-│   ├── agent/            # AgentDashboardPage, AssignedTicketsPage
-│   ├── lead/             # LeadDashboardPage, TeamTicketsQueuePage, EscalationsPage
-│   ├── crm/              # CompaniesPage, ContactsPage, ContactHistoryPage
-│   ├── admin/            # AdminDashboardPage, UsersManagementPage, SlaConfigPage
-│   └── shared/           # TicketDetailPage (internal staff), NotificationsPage
-└── routes/               # AppRouter, ProtectedRoute (role-guarded)
+│   ├── auth/             # LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage
+│   ├── dashboard/        # DashboardPage (4 role-scoped views & Recharts visualizations)
+│   ├── tickets/          # TicketsListPage, CreateTicketPage, TicketDetailPage (8/12 + 4/12 layout)
+│   ├── crm/              # CompaniesPage, ContactsPage (with Contact Ticket History)
+│   ├── admin/            # UsersPage, InvitationsPage
+│   ├── sla/              # SlaPoliciesPage
+│   ├── notifications/    # NotificationsPage
+│   └── shared/           # WorkspaceHomePage, UnauthorizedPage
+└── routes/               # AppRouter, ProtectedRoute, PublicOnlyRoute
 ```
 
 ### Role-Based Page Matrix
@@ -109,40 +113,48 @@ frontend/src/
   - *Micro-packages / separate internal apps:* Over-engineered for a single-team assessment.
 - **Why appropriate:** Immediately understandable to reviewers and maps 1-to-1 with Pytest unit and integration test suites.
 
-### Proposed Backend Module Layout
+### Implemented Backend Module Layout & API Endpoints (`/api/v1`)
+
+All HTTP endpoints are mounted under `/api/v1` in `backend/app/main.py`:
 
 ```text
 backend/app/
-├── main.py                  # FastAPI app factory, lifespan (AI load + background sweep), exception handlers
+├── main.py                  # FastAPI app factory, lifespan (AI warmup + background sweep), handlers
 ├── core/
-│   ├── config.py            # Pydantic Settings loaded from .env
-│   ├── database.py          # SQLAlchemy 2 engine, session factory, transaction helper
-│   ├── security.py          # Argon2 hashing/verification, JWT encode/decode
-│   ├── logging.py           # Structured JSON/key-value logging config
-│   └── exceptions.py        # Domain exceptions -> HTTP status mappings (403, 404, 409, 413, 422)
+│   ├── config.py            # Pydantic Settings (.env + discrete POSTGRES_* URL assembly via URL.create)
+│   ├── database.py          # SQLAlchemy 2 engine, SessionLocal factory
+│   ├── security.py          # Argon2id hashing/verification, HS256 JWT (with token_version), SHA-256 reset tokens
+│   ├── attachments.py       # Filename sanitization, magic-byte/UTF-8 & 5 MB stream validation
+│   ├── rate_limit.py        # In-memory rate limits for forgot-password & reset-password routes
+│   ├── logging.py           # Structured application logging config
+│   └── exceptions.py        # Domain exceptions -> JSON error envelope (401, 403, 404, 409, 413, 422)
 ├── api/
-│   ├── deps.py              # get_current_user, require_roles(...), DB session dependency
-│   └── routes/              # auth, users, companies, contacts, tickets, comments,
-│                            # attachments, notifications, dashboard, sla_config, ai
+│   ├── deps.py              # get_current_user, require_staff, require_roles, get_db
+│   └── routes/              # /api/v1 routers:
+│       ├── health.py        # GET /api/v1/health (SELECT 1 DB check)
+│       ├── auth.py          # POST /auth/{register,login,forgot-password,reset-password/validate,reset-password}, GET /auth/me
+│       ├── companies.py     # GET/POST /companies, GET/PATCH /companies/{company_id}
+│       ├── contacts.py      # GET/POST /contacts, GET/PATCH /contacts/{contact_id}, GET /contacts/{id}/tickets
+│       ├── users.py         # GET/POST /users, GET/PATCH /users/{user_id}, PATCH /users/{user_id}/availability
+│       ├── invitations.py   # GET/POST /invitations, POST /invitations/{id}/revoke
+│       ├── tickets.py       # GET/POST /tickets, GET/PATCH /tickets/{id}, status, reopen, assign, comments
+│       ├── attachments.py   # POST/GET /tickets/{id}/attachments, GET /attachments/{id}/download
+│       ├── sla_policies.py  # GET /sla-policies, PATCH /sla-policies/{priority}
+│       ├── notifications.py # GET /notifications, /unread-count, POST /{id}/read, /read-all
+│       ├── dashboard.py     # GET /dashboard (role-scoped payload)
+│       └── ai.py            # GET/POST /ai/tickets/{id}/{categorize,priority,sentiment,reply-suggestion}, PATCH /sentiment-review
 ├── schemas/                 # Pydantic v2 request/response DTOs
-├── models/                  # SQLAlchemy 2 ORM entities (designed in next phase)
-├── repositories/            # Focused SQLAlchemy 2 query modules per domain
-├── services/
-│   ├── auth_service.py      # Invitation-code validation, Customer sign-up, login
-│   ├── crm_service.py       # Company/contact CRUD, search, contact ticket history
-│   ├── ticket_service.py    # Ticket lifecycle, company isolation, 409 concurrency, auto-close
-│   ├── assignment_service.py# Transactional round-robin + manual Team Lead/Admin assignment
-│   ├── sla_service.py       # Due calc, pause/resume math, dual breach & escalation sweep
-│   ├── comment_service.py   # Public comments, internal note isolation, first-response trigger
-│   ├── attachment_service.py# Size check, magic-byte/content validation, UUID disk storage
-│   ├── notification_service.py # In-app notification creation, dedup check, read/unread
-│   ├── dashboard_service.py # Role-scoped KPIs & aggregations
-│   └── scheduler_service.py # Periodic in-process sweep (SLA breaches + 7-day auto-closure)
+├── models/                  # SQLAlchemy 2 ORM entities (14 tables)
+├── repositories/            # Domain SQLAlchemy 2 query & row-locking modules
+├── services/                # auth, email, company, contact, user, invitation, ticket,
+│                            # assignment, comment, attachment, sla, notification, dashboard, scheduler
 └── ai/
-    ├── classifier.py        # TF-IDF category & priority predictor + keyword fallback
-    ├── reply_suggester.py   # TF-IDF cosine similarity over resolved tickets + template fallback
-    ├── sentiment.py         # Lightweight sentiment & angry/urgent flagger + lexicon fallback
-    └── service.py           # Facade coordinating predictions, fallbacks, and safe degradation
+    ├── datasets/            # Curated seed + held-out eval JSON corpora (category, priority, sentiment)
+    ├── category_classifier.py  # TF-IDF + LogisticRegression + deterministic keyword fallback
+    ├── priority_classifier.py  # Independent TF-IDF + LogisticRegression + deterministic rule fallback
+    ├── sentiment_analyzer.py   # Polarity + urgency/anger detection + lexicon fallback
+    ├── reply_suggester.py      # Same-company resolved-ticket TF-IDF cosine similarity + PII redaction + template fallback
+    └── service.py              # Thread-safe singleton service getters warmed up during FastAPI lifespan
 ```
 
 ---
@@ -171,9 +183,14 @@ backend/app/
 - **What it does:** Authenticates users via email/password verified with Argon2, issues signed JWTs, and authorizes every API request on the backend using role and ownership checks.
 - **Why it is needed:** Required by `Nectar_Assessment.pdf` (sign-up, login, hashed passwords, RBAC) and `AGENTS.md` (JWT + Argon2 + backend permission enforcement).
 - **How it works:**
-  - **Customer Registration (`POST /api/auth/register`):** Accepts `full_name`, `email`, `password`, `invitation_code`. Backend validates `invitation_code` against an active `Company`, forces `role = Customer` (ignoring/rejecting any privileged role input), hashes password with Argon2, creates the `User` and linked `Contact`, and returns a token or confirmation.
-  - **Login (`POST /api/auth/login`):** Verifies email + Argon2 password hash; rejects inactive users; returns signed JWT containing `sub` (`user_id`), `role`, `company_id` (for Customers), and `exp`.
-  - **Request Authorization:** `get_current_user` decodes JWT and loads the active user from PostgreSQL (ensuring deactivated users or role changes take effect immediately). `require_roles(...)` guards role-restricted routes, and service methods verify object-level ownership (`company_id` or `assigned_to_id`).
+  - **Customer Registration (`POST /api/v1/auth/register`):** Accepts `full_name`, `email`, `password`, `invitation_code`. Backend validates `invitation_code` (HMAC-SHA256 with `INVITATION_PEPPER`) against an active `Company`, forces `role = Customer`, hashes password with Argon2id, creates the `User` and linked `Contact` atomically, and returns a signed JWT (`token_version = 1`).
+  - **Login (`POST /api/v1/auth/login`):** Verifies email + Argon2id password hash; rejects inactive users or inactive-company Customers; returns signed JWT containing `sub` (`user_id`), `role`, `company_id`, `token_version`, and `exp`.
+  - **Password Reset Flow (`POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password/validate`, `POST /api/v1/auth/reset-password`):**
+    - Applies in-memory rate limiting (`core/rate_limit.py`).
+    - `/forgot-password` generates a cryptographically random URL-safe token, stores only its SHA-256 hash in `password_reset_tokens` with short configurable expiry (`PASSWORD_RESET_TOKEN_EXPIRE_MINUTES = 30`), invalidates earlier open tokens for that user, delivers the link via `email_service.py` (Mailpit SMTP in development; TLS SMTP in production), rolls back cleanly if email sending fails, and always returns a generic response to prevent account enumeration.
+    - `/reset-password/validate` verifies an unused, unexpired token without consuming it.
+    - `/reset-password` consumes the token (`used_at`) under row lock, updates `password_hash`, and atomically increments `users.token_version` so all previously issued JWTs become invalid immediately.
+  - **Request Authorization:** `get_current_user` decodes the JWT, loads the live user from PostgreSQL, and validates `is_active`, `role`, `company_id`, and **`token_version == user.token_version`**. `require_staff` / `require_roles(...)` guards role-restricted routes, and service methods enforce object-level ownership (`company_id` or `assigned_to_id`).
 - **Alternatives considered:**
   - *Server-side cookie sessions in Redis:* Adds an extra infrastructure service (Redis) not needed here.
   - *Trusting JWT claims without DB user lookup:* Delays deactivation/role-change enforcement until token expiry.
@@ -276,7 +293,7 @@ sequenceDiagram
     participant NOTIF as Notification Service
     participant DB as PostgreSQL
 
-    C->>API: POST /api/tickets (title, desc, category, priority, files)
+    C->>API: POST /api/v1/tickets (title, desc, category, priority, files)
     API->>ATT: Validate file content (magic bytes/encoding) & size (<= 5MB)
     alt Invalid Attachment
         ATT-->>API: 400 / 413 / 422 Validation Error
@@ -311,10 +328,10 @@ sequenceDiagram
   - **Creation:** `first_response_due_at = created_at + first_response_target`, `resolution_due_at = created_at + resolution_target`, `total_paused_seconds = 0`.
   - **Pause (`→ Waiting on Customer`):** Record `sla_paused_at = utcnow()`. Active elapsed time and remaining time freeze at that instant.
   - **Resume (`Waiting on Customer → In Progress`):** Compute `paused_delta = utcnow() - sla_paused_at`; add `int(paused_delta.total_seconds())` to `total_paused_seconds`; shift uncompleted deadlines (`first_response_due_at` if `first_responded_at is None`, `resolution_due_at` if `resolved_at is None`) forward by `paused_delta`; clear `sla_paused_at = NULL`. Remaining time is preserved identically.
-  - **Dual Enforcement (Lazy + Periodic Lifespan Scheduler):**
-    1. *Periodic in-process scheduler (~60s):* Managed inside FastAPI's `lifespan` context manager with graceful startup and shutdown (clean `asyncio.Task` cancellation on SIGTERM/shutdown). Assumes a single backend instance for initial deployment.
-    2. *Idempotency & Transaction Safety:* Every sweep runs inside database transactions with appropriate row-level locking (`SELECT ... FOR UPDATE SKIP LOCKED` or conditional status/flag updates) so SLA breaches, escalation notifications, and `Resolved → Closed` auto-closures are strictly idempotent and never duplicated.
-    3. *Lazy evaluation:* Runs inside ticket read/update/reopen service calls so SLA breaches or 7-day expiries are enforced immediately even between 60-second ticks.
+  - **Dual Enforcement (Periodic Lifespan Scheduler + Reopen Boundary):**
+    1. *Periodic in-process scheduler (~60s):* Managed per FastAPI `lifespan` instance with graceful `asyncio.Task` cancellation on shutdown (`--workers 1` in Docker). Each cycle runs SLA breach sweeps, 7-day `Resolved → Closed` auto-closure sweeps, and expired/consumed password reset token cleanup in independent short-lived sessions.
+    2. *Idempotency & Transaction Safety:* Sweeps use row-level locking (`SELECT ... FOR UPDATE SKIP LOCKED`) and explicit commit/rollback boundaries so SLA breaches, escalation notifications, and `Resolved → Closed` auto-closures remain atomic and non-duplicating.
+    3. *On-demand reopen boundary check:* `POST /api/v1/tickets/{id}/reopen` enforces the 7-day window in PostgreSQL and invokes `auto_close_if_expired()` immediately if expired between sweep ticks (while read/GET endpoints remain non-mutating).
   - **Deduplicated Escalation:** Uses per-breach flags/timestamps (`first_response_breach_notified_at`, `resolution_breach_notified_at`) inside a conditional/locked update so each breach type generates at most one escalation notification per ticket.
 - **Alternatives considered:**
   - *Celery + Redis beat scheduler:* Adds two extra containers and operational overhead for simple 60-second SQL sweeps.
@@ -368,10 +385,10 @@ stateDiagram-v2
      - *Initial Classification:* On FastAPI startup, `AIService` trains its lightweight `scikit-learn` TF-IDF classification pipelines using a **small curated labelled dataset** bundled with the backend (augmented by historical labelled tickets when available). This guarantees category and priority classification works cleanly even when the database has zero historical tickets.
      - *Resolved-Ticket Similarity Index:* Builds a `TfidfVectorizer` matrix over existing `Resolved`/`Closed` tickets (descriptions + public resolution replies) when sufficient historical resolved data exists, and refreshes cleanly as tickets are resolved.
   2. **Model Predictions vs. Fallback Rules:**
-     - *Classification:* Uses the fitted TF-IDF classifier (`source = "ml_model"`). If confidence is low or model execution fails, deterministic keyword rules provide safe predictions (`source = "fallback_rules"`).
-     - *Reply Suggestion (`GET/POST /api/tickets/{id}/ai-reply-suggestion`):* When sufficient historical resolved tickets exist and top cosine similarity meets the minimum threshold, composes a draft grounded in the closest resolved ticket(s) (`source = "tfidf_similarity"`). When historical resolved data is absent or insufficient, returns a deterministic, structured fallback draft template (`source = "fallback_template"`).
-     - *Sentiment & Angry/Urgent Flagging:* Evaluates text via lightweight polarity scoring + anger/urgency lexicon/punctuation signals, returning `sentiment_label` (`Positive`, `Neutral`, `Negative`, `Angry`) and `is_urgent_or_angry: bool`, with deterministic rule fallback.
-  3. **Agent Non-Overwrite Protection:** `Ticket` tracks `ai_reviewed_by_agent: bool` (set `True` whenever an internal staff member explicitly edits `category`, `priority`, or marks AI reviewed). Automated AI runs and fallback rules **never** silently overwrite agent-reviewed values.
+     - *Category & Priority Classification (`GET/POST /api/v1/ai/tickets/{id}/categorize`, `/priority`):* Uses independent fitted TF-IDF + Logistic Regression classifiers (`source = "ml_model"`). When confidence/margin thresholds are not met or inference fails, deterministic keyword/rule matchers provide conservative predictions (`source = "fallback_rules"`).
+     - *Reply Suggestion (`GET/POST /api/v1/ai/tickets/{id}/reply-suggestion`):* Searches same-company `Resolved`/`Closed` tickets with public staff resolution replies (`TfidfVectorizer` cosine similarity with configurable threshold `0.20`), redacts PII/secrets/credentials via `sanitize_historical_resolution_text()`, and composes an editable draft (`source = "tfidf_similarity"`). If no safe match meets the threshold, returns a deterministic category draft template (`source = "fallback_template"`). Suggestions are never auto-sent.
+     - *Sentiment & Angry/Urgent Flagging (`GET/POST /api/v1/ai/tickets/{id}/sentiment`, `PATCH /sentiment-review`):* Evaluates the latest customer public comment (or ticket title + description) via TF-IDF + Logistic Regression + rule fallbacks, storing `ai_sentiment_label` (`Positive`, `Neutral`, `Negative`, `Angry`), `ai_sentiment_score`, and `is_urgent_or_angry`.
+  3. **Agent Non-Overwrite Protection:** `Ticket` tracks independent `ai_category_reviewed`, `ai_priority_reviewed`, and `ai_sentiment_reviewed` booleans alongside `*_overridden` flags. Automated AI runs and fallback rules never silently overwrite staff-reviewed fields, and customer replies no longer alter sentiment once `ai_sentiment_reviewed = True`.
 - **Alternatives considered:**
   - *External LLM API (OpenAI/Gemini) as primary:* Fails clean-machine reviewer runs without paid API keys.
   - *Separate Python AI microservice:* Unnecessary IPC latency and container overhead for fast sub-10ms `scikit-learn` inference.
@@ -383,8 +400,8 @@ stateDiagram-v2
 
 ### Architectural Decision: Database-Backed In-App Notification Feed with Deduplicated Triggers
 
-- **What it does:** Persists and delivers in-app notifications for **new ticket**, **assignment**, **reply**, and **SLA breach** events.
-- **Why it is needed:** Prioritizes reliable in-app notifications per approved decisions while avoiding mandatory external email/SMTP infrastructure.
+- **What it does:** Persists and delivers in-app notifications for **new ticket**, **assignment**, **reply**, and **SLA breach** events (while SMTP/Mailpit email delivery is dedicated to the Forgot Password reset flow).
+- **Why it is needed:** Keeps operational ticket alerts reliably testable across all four roles via PostgreSQL without requiring external email delivery for routine ticket updates.
 - **How it works:**
   - `NotificationService.notify(...)` inserts `Notification` rows (`user_id`, `ticket_id`, `event_type`, `title`, `message`, `is_read`, `created_at`) inside or alongside domain service actions.
   - Breach notifications enforce deduplication via ticket-level breach notification timestamps / unique event keys so repeated sweeps never emit duplicate alerts.
@@ -459,16 +476,17 @@ stateDiagram-v2
 
 ## 15. Docker-Based Application Execution
 
-### Architectural Decision: Three-Service Docker Compose Stack (`db`, `backend`, `frontend`)
+### Architectural Decision: Four-Service Docker Compose Stack (`db`, `mailpit`, `backend`, `frontend`)
 
-- **What it does:** Packages PostgreSQL, FastAPI backend (with Alembic migrations + seed script + local AI), and React/Vite frontend into a single `docker-compose.yml` runnable with one command.
+- **What it does:** Packages PostgreSQL, Mailpit (local password-reset SMTP inbox), the FastAPI backend (with Alembic migrations, idempotent demo seed CLI, and local AI), and the React/Nginx frontend into a single `docker-compose.yml`.
 - **Why it is needed:** `Nectar_Assessment.pdf` requires clean-machine startup from `README.md` in **under 15 minutes** (Docker Compose recommended), and `AGENTS.md` specifies Docker Compose.
 - **How it works:**
-  - **`db` (`postgres:16-alpine`):** Persistent `pg_data` volume + `pg_isready` healthcheck.
-  - **`backend` (Python 3.12-slim + FastAPI/Uvicorn):** Depends on healthy `db`; entrypoint runs `alembic upgrade head`, idempotent `seed.py` (when enabled/empty), and starts `uvicorn`; mounts `uploads_data` volume at `UPLOAD_DIR`.
-  - **`frontend` (Node 20-alpine build + Nginx reverse proxy):** Serves the compiled React SPA and reverse-proxies `/api/*` requests directly to `backend:8000` (mirroring Vite's `/api` dev proxy during local development). This same-origin routing eliminates unnecessary CORS configuration in both dev and Docker environments.
-  - **Environment Variables:** All secrets and configurable limits (`DATABASE_URL`, `SECRET_KEY`, `MAX_ATTACHMENT_SIZE_BYTES`, `SEED_ON_STARTUP`, etc.) live in `.env` (git-ignored) and are documented in `.env.example`.
-  - **Single-Command Testing:** `pytest` runs cleanly against test DB inside or alongside the container; `vitest run` runs frontend unit/component tests.
+  - **`db` (`postgres:16-alpine`):** Internal port `5432`, persistent `pg_data` volume, and `pg_isready` healthcheck.
+  - **`mailpit` (`axllent/mailpit:v1.35.1`):** Internal SMTP port `1025`, loopback-bound Web Inbox UI `127.0.0.1:8026:8025`, and `/mailpit readyz` healthcheck for password-reset email testing.
+  - **`backend` (Python 3.12-slim + FastAPI/Uvicorn):** Non-root `appuser`, depends on healthy `db` and `mailpit`, assembles PostgreSQL URLs safely via SQLAlchemy `URL.create` from discrete `POSTGRES_*` variables, executes `alembic upgrade head` in `entrypoint.sh` (optional `RUN_SEED_ON_STARTUP=false` default; explicit seeding via `docker compose exec backend python -m scripts.seed`), runs `--workers 1` for the in-process scheduler, mounts `uploads_data` at `/app/uploads`, binds `127.0.0.1:8001:8000`, and passes `/api/v1/health` healthcheck.
+  - **`frontend` (Node 20-alpine build + Nginx 1.27-alpine):** Serves the compiled Vite React SPA on host port `5173:80` and reverse-proxies `/api/` to `backend:8000` (matching Vite's dev `/api` proxy for same-origin API routing).
+  - **Environment Variables:** Secrets and configuration live in `.env` (git-ignored) and are documented in `.env.example`.
+  - **Single-Command Testing:** Pytest runs against disposable `TEST_DATABASE_URL` (`nectardesk_test_db`); Vitest runs via `npm test`.
 - **Alternatives considered:**
   - *Manual local Python + Node + Postgres setup only:* Prone to OS/Python-version/Postgres setup delays on a reviewer's clean machine.
 - **Why appropriate:** Reproducible, clean-machine ready in minutes, and directly satisfies assessment evaluation criteria.

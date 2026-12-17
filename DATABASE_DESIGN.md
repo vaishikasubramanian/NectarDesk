@@ -3,13 +3,13 @@
 **Project:** NectarDesk (Project 1: Support Ticket System CRM)
 **Source Basis:** `AGENTS.md`, `PROJECT_REQUIREMENTS.md`, `ARCHITECTURE.md`, `Nectar_Assessment.pdf`
 **Stack:** PostgreSQL 16 + SQLAlchemy 2 + Alembic
-**Document Status:** Revised Database Schema Proposal (Pre-Models & Pre-Migrations)
+**Document Status:** Implemented Schema Documentation *(Aligned with Alembic head `9c3d7e2a4b1f`)*
 
 ---
 
 ## 1. Entity Identification & Consolidation Decisions
 
-To keep the schema normalized, maintainable, and appropriate for a 7-day internship assessment without over-engineering, NectarDesk uses **13 tables**. Where 1-to-1 data naturally belongs to an existing entity, it is kept on that entity rather than split into extra tables.
+To keep the schema normalized, maintainable, and appropriate without over-engineering, NectarDesk uses **14 tables**. Where 1-to-1 data naturally belongs to an existing entity, it is kept on that entity rather than split into extra tables.
 
 | # | Table | Responsibility | Separate vs. Merged Rationale |
 | :--- | :--- | :--- | :--- |
@@ -26,6 +26,7 @@ To keep the schema normalized, maintainable, and appropriate for a 7-day interns
 | 11 | `ticket_assignments` | History of automatic round-robin and manual assignments/reassignments, including `ended_at` when superseded. | **Separate 1:N table** preserving assignment/reassignment history while `tickets.assigned_to_id` serves O(1) queue queries. |
 | 12 | `round_robin_state` | Single-row concurrency-locked pointer (`last_assigned_agent_id`) initialized reliably via Alembic migration. | **Separate 1-row table** so `SELECT ... FOR UPDATE` locks only rotation state rather than scanning `users`. |
 | 13 | `notifications` | In-app notifications for new tickets, assignments, replies, and SLA breaches. | **Separate 1:N table** supporting unread consistency checks and partial unique `dedup_key` protection against duplicate SLA alerts. |
+| 14 | `password_reset_tokens` | Single-use SHA-256 hashed tokens for self-service password resets across all four roles. | **Separate 1:N table** (`4f8e2c9a1b3d`) keeping token expiry, consumption (`used_at`), and user invalidation separate from `users` rows. |
 
 **Excluded Bonus Tables:** No tables or columns are created for inbound email ingestion, canned responses, CSAT ratings, or a generic full-field audit log.
 
@@ -66,15 +67,17 @@ Stores all system users (`Customer`, `Support Agent`, `Team Lead`, `Admin`).
 | `password_hash` | `VARCHAR(255)` | `NOT NULL` | Argon2 password hash (never plaintext). |
 | `role` | `VARCHAR(30)` | `NOT NULL`, `CHECK (role IN ('Customer', 'Support Agent', 'Team Lead', 'Admin'))` | Authoritative RBAC role. |
 | `is_active` | `BOOLEAN` | `NOT NULL`, `DEFAULT TRUE` | Deactivated users cannot log in or receive assignments. |
-| `is_available_for_assignment` | `BOOLEAN` | `NOT NULL`, `DEFAULT TRUE` | Controls whether an active `Support Agent` participates in round-robin rotation. |
+| `is_available_for_assignment` | `BOOLEAN` | `NOT NULL`, `DEFAULT TRUE` | Controls whether an active `Support Agent` participates in round-robin rotation (new Support Agents created via `/api/v1/users` default to `FALSE` at service/schema level unless enabled). |
+| `token_version` | `INTEGER` | `NOT NULL`, `DEFAULT 1`, `CHECK (token_version >= 1)` | Monotonic JWT invalidation counter (`4f8e2c9a1b3d`); incremented atomically on password reset to revoke all prior access tokens. |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, `DEFAULT NOW()` | Creation timestamp. |
 | `updated_at` | `TIMESTAMPTZ` | `NOT NULL`, `DEFAULT NOW()` | Last update timestamp. |
 
 - **Unique Index & Constraints:**
   - `CREATE UNIQUE INDEX uq_users_email_lower ON users (LOWER(email));` (single case-insensitive uniqueness mechanism; no redundant `UNIQUE (email)`).
   - `CONSTRAINT uq_users_id_company UNIQUE (id, company_id)` — enables composite FK verification so a `Contact` linked to a `User` must share the exact same `company_id`.
-- **Check Constraint:**
+- **Check Constraints:**
   - `chk_users_customer_company`: `(role = 'Customer' AND company_id IS NOT NULL) OR (role <> 'Customer' AND company_id IS NULL)` — guarantees at DB level that every `Customer` belongs to a company and internal staff do not.
+  - `chk_users_token_version`: `token_version >= 1`.
 
 ### 2.3 `contacts`
 Stores CRM contact people per company and tracks their ticket history.
@@ -170,14 +173,17 @@ Central entity holding ticket details, lifecycle state, optimistic lock `version
 | `ai_predicted_priority` | `VARCHAR(20)` | `NULL`, `CHECK (ai_predicted_priority IS NULL OR ai_predicted_priority IN ('Urgent', 'High', 'Medium', 'Low'))` | Original AI-predicted priority. |
 | `ai_category_confidence` | `DOUBLE PRECISION` | `NULL`, `CHECK (ai_category_confidence IS NULL OR (ai_category_confidence >= 0.0 AND ai_category_confidence <= 1.0))` | Confidence score for category prediction. |
 | `ai_priority_confidence` | `DOUBLE PRECISION` | `NULL`, `CHECK (ai_priority_confidence IS NULL OR (ai_priority_confidence >= 0.0 AND ai_priority_confidence <= 1.0))` | Confidence score for priority prediction. |
-| `ai_classification_source` | `VARCHAR(30)` | `NULL`, `CHECK (ai_classification_source IS NULL OR ai_classification_source IN ('ml_model', 'fallback_rules'))` | Indicates whether ML model or fallback rules produced predictions. |
+| `ai_classification_source` | `VARCHAR(30)` | `NULL`, `CHECK (ai_classification_source IS NULL OR ai_classification_source IN ('ml_model', 'fallback_rules'))` | Indicates whether ML model or fallback rules produced category predictions. |
+| `ai_priority_classification_source` | `VARCHAR(30)` | `NULL`, `CHECK (ai_priority_classification_source IS NULL OR ai_priority_classification_source IN ('ml_model', 'fallback_rules'))` | Independent classification source for priority prediction (`9c3d7e2a4b1f`). |
 | `ai_sentiment_label` | `VARCHAR(20)` | `NULL`, `CHECK (ai_sentiment_label IS NULL OR ai_sentiment_label IN ('Positive', 'Neutral', 'Negative', 'Angry'))` | Latest customer sentiment classification. |
-| `ai_sentiment_score` | `DOUBLE PRECISION` | `NULL` | Sentiment polarity/intensity score from analyzer. |
+| `ai_sentiment_score` | `DOUBLE PRECISION` | `NULL` | Heuristic sentiment polarity/intensity score from analyzer. |
 | `is_urgent_or_angry` | `BOOLEAN` | `NOT NULL`, `DEFAULT FALSE` | Flag surfaced in queues for angry or urgent customer tone. |
-| `ai_category_reviewed` | `BOOLEAN` | `NOT NULL`, `DEFAULT FALSE` | `TRUE` once agent confirms/edits category (blocks silent AI overwrite). |
-| `ai_priority_reviewed` | `BOOLEAN` | `NOT NULL`, `DEFAULT FALSE` | `TRUE` once agent confirms/edits priority (blocks silent AI overwrite). |
+| `ai_category_reviewed` | `BOOLEAN` | `NOT NULL`, `DEFAULT FALSE` | `TRUE` once staff confirms/edits category (blocks silent AI overwrite). |
+| `ai_priority_reviewed` | `BOOLEAN` | `NOT NULL`, `DEFAULT FALSE` | `TRUE` once staff confirms/edits priority (blocks silent AI overwrite). |
+| `ai_sentiment_reviewed` | `BOOLEAN` | `NOT NULL`, `DEFAULT FALSE` | `TRUE` once staff confirms/overrides sentiment (`9c3d7e2a4b1f`); locks automated customer-reply sentiment updates. |
 | `ai_category_overridden` | `BOOLEAN` | `NOT NULL`, `DEFAULT FALSE` | `TRUE` when final `category` differs from `ai_predicted_category`. |
 | `ai_priority_overridden` | `BOOLEAN` | `NOT NULL`, `DEFAULT FALSE` | `TRUE` when final `priority` differs from `ai_predicted_priority`. |
+| `ai_sentiment_overridden` | `BOOLEAN` | `NOT NULL`, `DEFAULT FALSE` | `TRUE` when staff override sentiment/urgency (`9c3d7e2a4b1f`). |
 
 - **Composite Foreign Key & Check Constraints on `tickets`:**
   - `CONSTRAINT fk_tickets_contact_company FOREIGN KEY (contact_id, company_id) REFERENCES contacts(id, company_id) ON DELETE RESTRICT` — **guarantees at the database level that a ticket can never reference a Contact belonging to a different Company**.
@@ -295,6 +301,24 @@ Stores in-app notifications with strict read consistency and database-enforced d
 - **Check Constraint:** `chk_notifications_read_consistency`: `(is_read = FALSE AND read_at IS NULL) OR (is_read = TRUE AND read_at IS NOT NULL)` — guarantees `is_read` and `read_at` can never disagree.
 - **Partial Unique Index:** `CREATE UNIQUE INDEX uq_notifications_dedup_key ON notifications (dedup_key) WHERE dedup_key IS NOT NULL;` — prevents duplicate SLA breach notifications even under race conditions.
 
+### 2.14 `password_reset_tokens`
+Stores SHA-256 hashes of cryptographically random single-use password reset tokens (`4f8e2c9a1b3d`). Raw reset tokens are never persisted or logged.
+
+| Column | PostgreSQL Type | Constraints / Default | Purpose |
+| :--- | :--- | :--- | :--- |
+| `id` | `BIGINT` | `PRIMARY KEY`, Identity | Surrogate primary key. |
+| `user_id` | `BIGINT` | `NOT NULL`, `FK -> users(id) ON DELETE CASCADE` | Account requesting password reset. |
+| `token_hash` | `VARCHAR(64)` | `NOT NULL`, `UNIQUE` (`uq_password_reset_tokens_token_hash`) | Hex-encoded SHA-256 digest of the raw reset token. |
+| `expires_at` | `TIMESTAMPTZ` | `NOT NULL` | Configurable short expiration (`PASSWORD_RESET_TOKEN_EXPIRE_MINUTES`, default 30 min). |
+| `used_at` | `TIMESTAMPTZ` | `NULL` | Timestamp when token was consumed or superseded (`NULL` while open). |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL`, `DEFAULT NOW()` | Creation timestamp. |
+
+- **Check Constraint:** `chk_password_reset_tokens_expiry`: `expires_at > created_at`.
+- **Indexes:**
+  - `uq_password_reset_tokens_token_hash` (`UNIQUE` on `token_hash`)
+  - `ix_password_reset_tokens_user_open` (`(user_id, used_at)`) — fast invalidation of prior open tokens when issuing a new token.
+  - `ix_password_reset_tokens_expires_at` (`(expires_at)`) — periodic cleanup of expired/used reset tokens.
+
 ---
 
 ## 3. Relationships Summary
@@ -315,6 +339,7 @@ Stores in-app notifications with strict read consistency and database-enforced d
 | `tickets` ↔ `ticket_assignments` | **1 : N** | One ticket has an assignment/reassignment history (`ended_at IS NULL` marks the single active assignment). |
 | `tickets` ↔ `ticket_sla_pauses` | **1 : N** | One ticket can have multiple pause/resume intervals in `Waiting on Customer` (at most one active `resumed_at IS NULL`). |
 | `users` ↔ `notifications` | **1 : N** | One user receives many in-app notifications; each notification also references one `Ticket` (`tickets` ↔ `notifications` **1 : N**). |
+| `users` ↔ `password_reset_tokens` | **1 : N** | One user can request reset tokens over time (`user_id -> users.id ON DELETE CASCADE`); prior open tokens are invalidated on new requests or password reset. |
 | `users` ↔ `tickets` *(via `ticket_assignments` & `notifications`)* | **M : N** *(logical)* | Multiple agents/leads interact with a ticket over time through explicit associative tables (`ticket_assignments`, `notifications`). |
 
 ---
@@ -400,11 +425,12 @@ The schema models `New → Open → In Progress → Waiting on Customer → Reso
 ## 7. AI Data Design
 
 All AI outputs and review flags reside on `tickets`:
-- **Predictions & Sentiment:** `ai_predicted_category`, `ai_predicted_priority`, `ai_category_confidence`, `ai_priority_confidence`, `ai_classification_source`, `ai_sentiment_label`, `ai_sentiment_score`, `is_urgent_or_angry`.
-- **Authoritative Agent Values:** `tickets.category` and `tickets.priority`.
-- **Review & Non-Overwrite Flags:** `ai_category_reviewed`, `ai_priority_reviewed`, `ai_category_overridden`, `ai_priority_overridden`.
+- **Predictions & Sentiment:** `ai_predicted_category`, `ai_predicted_priority`, `ai_category_confidence`, `ai_priority_confidence`, `ai_classification_source`, `ai_priority_classification_source`, `ai_sentiment_label`, `ai_sentiment_score`, `is_urgent_or_angry`.
+- **Authoritative Staff Values:** `tickets.category` and `tickets.priority`.
+- **Review & Non-Overwrite Flags:** `ai_category_reviewed`, `ai_priority_reviewed`, `ai_sentiment_reviewed`, `ai_category_overridden`, `ai_priority_overridden`, `ai_sentiment_overridden`.
   - Updating or confirming category/priority sets `ai_*_reviewed = TRUE` and `ai_*_overridden = (final != ai_predicted)`.
-  - Service logic strictly checks `ai_*_reviewed == FALSE` before applying any automated AI classification, ensuring AI never silently overwrites agent-reviewed values.
+  - Reviewing/overriding sentiment via `PATCH /api/v1/ai/tickets/{id}/sentiment-review` sets `ai_sentiment_reviewed = TRUE` and updates `ai_sentiment_overridden`.
+  - Service logic checks `ai_*_reviewed == FALSE` before applying automated updates, ensuring AI never silently overwrites staff-reviewed category, priority, or sentiment decisions.
 
 ---
 
@@ -441,13 +467,14 @@ All AI outputs and review flags reside on `tickets`:
 - `ticket_attachments`: composite FK `fk_ticket_attachments_comment_ticket` on `(comment_id, ticket_id) -> ticket_comments(id, ticket_id) ON DELETE SET NULL (comment_id)`; unique `(stored_filename)`.
 - `ticket_status_history`: `(ticket_id, created_at ASC)`.
 - `notifications`: `(recipient_user_id, is_read, created_at DESC)` and partial unique `uq_notifications_dedup_key` on `(dedup_key) WHERE dedup_key IS NOT NULL`.
+- `password_reset_tokens`: `uq_password_reset_tokens_token_hash` on `(token_hash)`, `(user_id, used_at)`, and `(expires_at)`.
 
 *(All syntax verified for standard PostgreSQL 16 compatibility with SQLAlchemy 2 and Alembic.)*
 
 ### 9.3 `ON DELETE` Summary
 - **`RESTRICT`:** `companies` → `users` / `contacts` / `tickets`; `contacts(id, company_id)` → `tickets(contact_id, company_id)`; `users(id, company_id)` → `contacts(user_id, company_id)`; `users` → `tickets.created_by_user_id` / `ticket_comments.author_id` / `ticket_attachments.uploaded_by_user_id` / `ticket_assignments.assigned_to_id`. *(Protects historical CRM/ticket integrity; accounts/companies use `is_active = FALSE` deactivation.)*
 - **`SET NULL`:** `sla_policies` → `tickets.sla_policy_id`; `users` → `tickets.assigned_to_id` / `round_robin_state.last_assigned_agent_id` / `ticket_status_history.changed_by_user_id` / `ticket_assignments.assigned_by_user_id` / `ticket_sla_pauses.paused_by_user_id` / `ticket_sla_pauses.resumed_by_user_id` / `company_invitations.created_by_user_id` / `sla_policies.updated_by_user_id`; `ticket_comments(id, ticket_id)` → `ticket_attachments(comment_id, ticket_id)` via PostgreSQL 15+ column-specific `ON DELETE SET NULL (comment_id)` (preserving non-nullable `ticket_id`).
-- **`CASCADE`:** `tickets` → `ticket_comments` / `ticket_attachments` / `ticket_sla_pauses` / `ticket_status_history` / `ticket_assignments` / `notifications`; `users` → `notifications`; `companies` → `company_invitations`.
+- **`CASCADE`:** `tickets` → `ticket_comments` / `ticket_attachments` / `ticket_sla_pauses` / `ticket_status_history` / `ticket_assignments` / `notifications`; `users` → `notifications` / `password_reset_tokens`; `companies` → `company_invitations`.
 
 ### 9.4 SQLAlchemy ORM Deletion Strategy
 - **Six `Ticket` Child Relationships (`sla_pauses`, `comments`, `attachments`, `status_history`, `assignments`, `notifications`):** Configured with `cascade="all, delete-orphan", passive_deletes=True`. Because `ticket_id` is `NOT NULL`, using `passive_deletes=True` alone would cause SQLAlchemy to attempt `UPDATE ... SET ticket_id = NULL` if child collections are already loaded when `db.delete(ticket)` runs; combining `cascade="all, delete-orphan"` with `passive_deletes=True` avoids extra `SELECT`s when unloaded and prevents `NotNullViolation` when loaded.
@@ -485,6 +512,7 @@ erDiagram
     USERS |o--o{ TICKET_SLA_PAUSES : "pauses_sla"
     USERS |o--o{ TICKET_SLA_PAUSES : "resumes_sla"
     USERS ||--o{ NOTIFICATIONS : "receives"
+    USERS ||--o{ PASSWORD_RESET_TOKENS : "resets_password"
     TICKETS ||--o{ NOTIFICATIONS : "triggers"
 
     COMPANIES {
@@ -502,6 +530,14 @@ erDiagram
         varchar role
         boolean is_active
         boolean is_available_for_assignment
+        integer token_version
+    }
+    PASSWORD_RESET_TOKENS {
+        bigint id PK
+        bigint user_id FK
+        varchar token_hash UK
+        timestamptz expires_at
+        timestamptz used_at
     }
     CONTACTS {
         bigint id PK
@@ -551,10 +587,14 @@ erDiagram
         timestamptz closed_at
         varchar ai_predicted_category
         varchar ai_predicted_priority
+        varchar ai_classification_source
+        varchar ai_priority_classification_source
         varchar ai_sentiment_label
         boolean is_urgent_or_angry
         boolean ai_category_reviewed
         boolean ai_priority_reviewed
+        boolean ai_sentiment_reviewed
+        boolean ai_sentiment_overridden
     }
     TICKET_SLA_PAUSES {
         bigint id PK
@@ -621,7 +661,7 @@ erDiagram
 An idempotent `seed.py` script will populate representative data on initial startup:
 
 1. **SLA Policies (4 rows):** `Urgent` (60/240 min), `High` (240 min official PDF example / 1440 min), `Medium` (480/2880 min), `Low` (1440/4320 min).
-2. **Companies (2 rows) & Contacts (4+ rows):** e.g., *Acme Logistics* and *Beacon Health* with multiple contacts per company so cross-company isolation and contact ticket histories are immediately testable.
+2. **Companies (2 rows) & Contacts (4+ rows):** The implemented demo seed (`backend/scripts/seed.py`) populates *Acme Cloud Corp* and *Beacon Retail Ltd* with multiple contacts per company *(earlier pre-implementation planning examples such as Acme Logistics / Beacon Health are illustrative only)* so cross-company isolation and contact ticket histories are immediately testable.
 3. **Hashed Company Invitation Codes (2 rows):** One reusable demo invitation per seeded company, hashed via HMAC-SHA256 keyed with the dedicated `INVITATION_PEPPER` environment variable before inserting into `company_invitations.code_hash` (never stored as plaintext in DB).
 4. **Initial Users (All 4 Roles):**
    - 1 `Admin`, 1 `Team Lead`, 2 `Support Agents` (`is_active = TRUE`, `is_available_for_assignment = TRUE`), and 2 `Customer` users (one per company, linked to `contacts`).
@@ -660,10 +700,13 @@ An idempotent `seed.py` script will populate representative data on initial star
 | Dashboard KPIs | `tickets`, `users`, `sla_policies` |
 | AI classification, reply similarity, sentiment & non-overwrite | `tickets` (`ai_*`, `is_urgent_or_angry`), `ticket_comments` |
 
-### 12.3 Remaining Decisions Requiring Your Approval
+### 12.3 Implemented Alembic Migration History
 
-All major schema decisions from your feedback have been incorporated. Only one minor operational choice remains for confirmation before I propose the first implementation module (Project Scaffolding, Config, SQLAlchemy Models & Initial Alembic Migration):
+The schema is managed incrementally by four Alembic revisions under `backend/alembic/versions/`:
 
-1. **Invitation Code Hash Algorithm:** Confirm using **HMAC-SHA256** keyed strictly with the dedicated `INVITATION_PEPPER` environment variable (never falling back to JWT/application `SECRET_KEY`; documented as a placeholder in `.env.example` with its real value excluded from Git) on normalized uppercase codes for `company_invitations.code_hash`, keeping indexed lookup (`WHERE code_hash = ... FOR UPDATE`) and atomic usage validation unchanged. *(Note: Argon2 is used for `users.password_hash`, where login looks up the user by `email` first.)*
-
-Wait for your approval of `DATABASE_DESIGN.md` before proposing and implementing the first code module.
+| Order | Revision | Down Revision | Description |
+| :---: | :--- | :--- | :--- |
+| 1 | `a6103de016a6` | `—` *(base)* | Initial 13-table schema, PostgreSQL check constraints, composite tenant/comment FKs, partial unique indexes, and singleton `round_robin_state` (`id = 1`). |
+| 2 | `209f4173b67c` | `a6103de016a6` | Idempotently seeds default `sla_policies` (`Urgent` 60/240m, `High` 240/1440m, `Medium` 480/2880m, `Low` 1440/4320m). |
+| 3 | `4f8e2c9a1b3d` | `209f4173b67c` | Adds `users.token_version` (`>= 1`) for JWT session invalidation and creates the 14th table `password_reset_tokens` with expiry constraint and lookup indexes. |
+| 4 | `9c3d7e2a4b1f` | `4f8e2c9a1b3d` | Adds `tickets.ai_priority_classification_source`, `tickets.ai_sentiment_reviewed`, and `tickets.ai_sentiment_overridden` *(current head)*. |

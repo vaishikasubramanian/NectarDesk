@@ -60,7 +60,7 @@ docker compose exec backend python -m scripts.seed
 
 *(Note: `scripts/seed.py` refuses execution when `APP_ENV=production` and never overwrites existing user passwords or SLA targets.)*
 
-### 4. Access the Application
+### 4. Access the Application & Test Password Reset (Mailpit)
 
 | Service | Host URL | Network Exposure |
 | :--- | :--- | :--- |
@@ -68,6 +68,12 @@ docker compose exec backend python -m scripts.seed
 | **Backend API & OpenAPI Docs (`/api/v1/health`, `/docs`)** | http://127.0.0.1:8001/docs | Loopback only (`127.0.0.1:8001`) |
 | **Mailpit Web Inbox (Password Reset emails)** | http://127.0.0.1:8026 | Loopback only (`127.0.0.1:8026`) |
 | **PostgreSQL & Mailpit SMTP** | Internal (`db:5432`, `mailpit:1025`) | Internal Docker network only |
+
+**Testing Forgot Password & Password Reset via Mailpit (after seeding demo data):**
+1. Open http://localhost:5173/login and click **Forgot password?** (or browse directly to http://localhost:5173/forgot-password).
+2. Submit an active demo account email (for example, `customer.acme@nectardesk.demo` or `admin@nectardesk.demo`). The API always returns a generic response so account existence is never leaked.
+3. Open the local Mailpit inbox at http://127.0.0.1:8026, open the **NectarDesk Password Reset** message, and follow the reset link (`/reset-password?token=...`).
+4. Enter and confirm a new password (8–128 characters), then sign in with the new password on `/login` (prior JWT sessions and the single-use reset token are invalidated immediately).
 
 ### 5. Useful Lifecycle Commands
 
@@ -139,10 +145,19 @@ npm run dev
 
 ## Automated Testing
 
-- **Backend (Pytest — requires disposable `TEST_DATABASE_URL` targeting `nectardesk_test_db`):**
-  ```bash
+- **Backend (Pytest — requires a separate disposable PostgreSQL database `nectardesk_test_db`):**
+  > **Safety rule:** Always configure `TEST_DATABASE_URL` to point to the dedicated disposable test database (`nectardesk_test_db`). Never point `TEST_DATABASE_URL` at your development database (`nectardesk_db`) or a production database, as test fixtures reset and migrate test tables.
+
+  Windows (PowerShell):
+  ```powershell
   backend\.venv\Scripts\python.exe -m pytest backend\tests -v
   ```
+
+  Linux / macOS:
+  ```bash
+  backend/.venv/bin/python -m pytest backend/tests -v
+  ```
+
 - **Frontend (Vitest & Vite production build):**
   ```bash
   cd frontend
