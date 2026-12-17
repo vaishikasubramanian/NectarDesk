@@ -192,6 +192,7 @@ class TicketStaffDetailResponse(TicketCustomerDetailResponse):
     ai_category_confidence: float | None
     ai_priority_confidence: float | None
     ai_classification_source: AiClassificationSource | None
+    ai_priority_classification_source: AiClassificationSource | None = None
     ai_sentiment_label: SentimentLabel | None
     ai_sentiment_score: float | None
     is_urgent_or_angry: bool
@@ -199,6 +200,8 @@ class TicketStaffDetailResponse(TicketCustomerDetailResponse):
     ai_priority_reviewed: bool
     ai_category_overridden: bool
     ai_priority_overridden: bool
+    ai_sentiment_reviewed: bool = False
+    ai_sentiment_overridden: bool = False
 
 
 class TicketStatusHistoryResponse(BaseModel):

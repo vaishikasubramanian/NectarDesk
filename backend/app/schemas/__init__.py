@@ -1,5 +1,17 @@
 """Pydantic v2 request and response schemas for NectarDesk backend."""
 
+from app.schemas.ai import (
+    AiCategorizeRequest,
+    AiCategorySuggestionResponse,
+    AiPriorityRequest,
+    AiPrioritySuggestionResponse,
+    AiReplySuggestionRequest,
+    AiReplySuggestionResponse,
+    AiSentimentRefreshRequest,
+    AiSentimentResponse,
+    AiSentimentReviewRequest,
+    AiSimilarResolutionReference,
+)
 from app.schemas.attachment import (
     AttachmentResponse,
     AttachmentUploaderSummary,
@@ -73,6 +85,16 @@ from app.schemas.user import (
 
 __all__ = [
     "AgentAvailabilityUpdateRequest",
+    "AiCategorizeRequest",
+    "AiCategorySuggestionResponse",
+    "AiPriorityRequest",
+    "AiPrioritySuggestionResponse",
+    "AiReplySuggestionRequest",
+    "AiReplySuggestionResponse",
+    "AiSentimentRefreshRequest",
+    "AiSentimentResponse",
+    "AiSentimentReviewRequest",
+    "AiSimilarResolutionReference",
     "AttachmentResponse",
     "AttachmentUploadMetadata",
     "AttachmentUploaderSummary",

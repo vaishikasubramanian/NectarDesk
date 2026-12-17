@@ -5,7 +5,14 @@ import logging
 
 from fastapi import FastAPI
 
+from app.ai.service import (
+    get_category_ai_service,
+    get_priority_ai_service,
+    get_reply_ai_service,
+    get_sentiment_ai_service,
+)
 from app.api.routes import (
+    ai_router,
     attachments_router,
     auth_router,
     notifications_router,
@@ -30,6 +37,34 @@ async def lifespan(app: FastAPI):
     settings = get_settings()
     setup_logging(settings.LOG_LEVEL)
     settings.validate_security_settings()
+    try:
+        get_category_ai_service()
+    except Exception as exc:
+        logger.warning(
+            "AI category service startup warmup degraded safely (%s)",
+            type(exc).__name__,
+        )
+    try:
+        get_priority_ai_service()
+    except Exception as exc:
+        logger.warning(
+            "AI priority service startup warmup degraded safely (%s)",
+            type(exc).__name__,
+        )
+    try:
+        get_sentiment_ai_service()
+    except Exception as exc:
+        logger.warning(
+            "AI sentiment service startup warmup degraded safely (%s)",
+            type(exc).__name__,
+        )
+    try:
+        get_reply_ai_service()
+    except Exception as exc:
+        logger.warning(
+            "AI reply suggestion service startup warmup degraded safely (%s)",
+            type(exc).__name__,
+        )
     app.state.scheduler = None
     scheduler = None
     if settings.ENABLE_BACKGROUND_SCHEDULER:
@@ -64,6 +99,7 @@ def create_app() -> FastAPI:
     application.include_router(attachments_router, prefix="/api/v1")
     application.include_router(sla_policies_router, prefix="/api/v1")
     application.include_router(notifications_router, prefix="/api/v1")
+    application.include_router(ai_router, prefix="/api/v1")
     return application
 
 

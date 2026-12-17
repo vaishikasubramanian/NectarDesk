@@ -6,9 +6,13 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import select
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Session, selectinload
 
+from app.models.enums import TicketStatus, UserRole
+from app.models.ticket import Ticket
 from app.models.ticket_comment import TicketComment
+from app.models.user import User
 from app.repositories.common import paginate_select
 
 
@@ -63,3 +67,84 @@ def list_for_ticket(
 
     stmt = stmt.order_by(TicketComment.created_at.asc(), TicketComment.id.asc())
     return paginate_select(db, stmt, limit=limit, offset=offset)
+
+
+def get_latest_customer_public_comment(
+    db: Session,
+    ticket_id: int,
+) -> TicketComment | None:
+    """Return the most recent non-internal comment authored by a Customer for a ticket."""
+    stmt = (
+        select(TicketComment)
+        .join(TicketComment.author)
+        .options(selectinload(TicketComment.author))
+        .where(
+            TicketComment.ticket_id == ticket_id,
+            TicketComment.is_internal.is_(False),
+            User.role == UserRole.CUSTOMER.value,
+        )
+        .order_by(TicketComment.created_at.desc(), TicketComment.id.desc())
+        .limit(1)
+    )
+    return db.scalar(stmt)
+
+
+def list_same_company_resolved_public_staff_resolutions(
+    db: Session,
+    *,
+    company_id: int,
+    exclude_ticket_id: int,
+    limit: int = 100,
+) -> list[dict]:
+    """Fetch bounded resolved/closed same-company tickets paired with latest public staff reply.
+
+    Enforces company isolation, Resolved/Closed lifecycle filter, public comment filter
+    (is_internal=False), and staff authorship directly in SQL.
+    """
+    if limit < 1:
+        raise ValueError("limit must be at least 1.")
+
+    staff_roles = (
+        UserRole.SUPPORT_AGENT.value,
+        UserRole.TEAM_LEAD.value,
+        UserRole.ADMIN.value,
+    )
+    resolved_statuses = (TicketStatus.RESOLVED.value, TicketStatus.CLOSED.value)
+
+    latest_per_ticket = (
+        select(
+            Ticket.id.label("ticket_id"),
+            Ticket.title.label("title"),
+            Ticket.description.label("description"),
+            Ticket.category.label("category"),
+            Ticket.status.label("status"),
+            Ticket.resolved_at.label("resolved_at"),
+            TicketComment.body.label("public_resolution_reply"),
+        )
+        .join(TicketComment, TicketComment.ticket_id == Ticket.id)
+        .join(User, User.id == TicketComment.author_id)
+        .where(
+            Ticket.company_id == company_id,
+            Ticket.id != exclude_ticket_id,
+            Ticket.status.in_(resolved_statuses),
+            TicketComment.is_internal.is_(False),
+            User.role.in_(staff_roles),
+        )
+        .ext(postgresql.distinct_on(Ticket.id))
+        .order_by(
+            Ticket.id.asc(),
+            TicketComment.created_at.desc(),
+            TicketComment.id.desc(),
+        )
+        .subquery()
+    )
+
+    stmt = (
+        select(latest_per_ticket)
+        .order_by(
+            latest_per_ticket.c.resolved_at.desc(),
+            latest_per_ticket.c.ticket_id.desc(),
+        )
+        .limit(limit)
+    )
+    return [dict(row) for row in db.execute(stmt).mappings().all()]

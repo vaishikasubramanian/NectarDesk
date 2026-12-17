@@ -162,6 +162,9 @@ class Ticket(Base):
     ai_category_confidence: Mapped[float | None] = mapped_column(Double, nullable=True)
     ai_priority_confidence: Mapped[float | None] = mapped_column(Double, nullable=True)
     ai_classification_source: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    ai_priority_classification_source: Mapped[str | None] = mapped_column(
+        String(30), nullable=True
+    )
     ai_sentiment_label: Mapped[str | None] = mapped_column(String(20), nullable=True)
     ai_sentiment_score: Mapped[float | None] = mapped_column(Double, nullable=True)
     is_urgent_or_angry: Mapped[bool] = mapped_column(
@@ -185,6 +188,16 @@ class Ticket(Base):
         server_default=text("false"),
     )
     ai_priority_overridden: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        server_default=text("false"),
+    )
+    ai_sentiment_reviewed: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        server_default=text("false"),
+    )
+    ai_sentiment_overridden: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
         server_default=text("false"),
@@ -321,6 +334,10 @@ class Ticket(Base):
         CheckConstraint(
             "ai_classification_source IS NULL OR ai_classification_source IN ('ml_model', 'fallback_rules')",
             name="chk_tickets_ai_classification_source",
+        ),
+        CheckConstraint(
+            "ai_priority_classification_source IS NULL OR ai_priority_classification_source IN ('ml_model', 'fallback_rules')",
+            name="chk_tickets_ai_priority_classification_source",
         ),
         CheckConstraint(
             "ai_sentiment_label IS NULL OR ai_sentiment_label IN ('Positive', 'Neutral', 'Negative', 'Angry')",

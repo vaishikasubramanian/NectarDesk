@@ -1,0 +1,290 @@
+[
+  {
+    "text": "Thank you so much for resolving that billing error quickly! Everything looks great now.",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Awesome support team, really appreciate how fast you walked us through the SSO configuration.",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "That workaround worked cleanly on the first try. Thanks a lot for the clear instructions!",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "I am delighted with how smooth our onboarding call was yesterday. Wonderful service!",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Happy to report the attachment downloads are working reliably again. Much appreciated!",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Great job fixing the CSV export bug so promptly. Our accounting team is thrilled.",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Your agent went above and beyond to help us reset MFA before the weekend. Thank you!",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Everything is running smoothly and our staff loves the new ticket dashboard layout.",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Appreciate the helpful explanation and quick credit adjustment on our March statement.",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Thanks for confirming the updated SLA policy right away, very impressed with your responsiveness.",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Wonderful, the webhook signature passes validation cleanly now. Grateful for your patience.",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Our team is super pleased with how effortlessly the domain verification finished today.",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Fantastic response time and super clear documentation links, thank you!",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Glad we resolved the invitation code limit without any disruption. Keep up the awesome work!",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "I really appreciate the proactive follow-up checking that everything stayed stable.",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Perfect, that fixed the Safari save glitch completely. You saved our afternoon!",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Super happy with the annual renewal quote and quick turnaround from billing support.",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Excellent customer care from start to finish, feel free to mark this solved.",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Could you please update our corporate billing mailbox to invoices@northstar.example for next month?",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Please find attached our tax exemption certificate for the upcoming quarterly statement.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "We would like to confirm your standard regional support coverage hours for Q2.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Can you share documentation explaining how webhook retry intervals are scheduled?",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Please generate one portal invitation code for a new client contact joining Acme Corp.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Checking on the status of our pending contract renewal quote requested earlier this week.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Could you clarify the difference between Support Agent and Team Lead permissions?",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "I uploaded the updated CSV file for review whenever an agent has a moment.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Please schedule an introductory walkthrough of the reporting dashboard for next Tuesday.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Kindly change Jordan Patel's user role from Support Agent to Team Lead before next sprint.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Our compliance office needs a copy of your current SOC 2 report for vendor records.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Here is the purchase order number PO-2026-412 to include on next month's invoice PDF.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Is there an option to export monthly SLA statistics into a regular spreadsheet?",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "We added the CNAME record in Cloudflare and are waiting for DNS verification to complete.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Please deactivate contractor login alex@vendor.example effective this Friday afternoon.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Following up on ticket #1042 to ask if the team needs any extra log samples.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "No changes needed on the ticket right now, just sharing our timezone preference.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "We plan to reduce our seat count from 20 to 15 before next month's renewal.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "I still cannot upload PDF attachments and keep seeing a 422 validation failure.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "Unfortunately the CSV export truncated after row 200 and missed several billing records.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "I tried resetting my password twice, but the recovery email never arrived in my inbox.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "This slowdown on ticket search is frustrating and delays our agents every morning.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "Sadly the Safari Save Changes button froze again, forcing me to lose my edits.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "We noticed a wrong overage charge on our statement and have not received a reply yet.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "The SSO login failed for our European team today, which is blocking our onboarding schedule.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "Disappointed that the notification counter remains unread even after clicking Mark All Read.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "Our integration keeps hitting HTTP 429 throttle errors and failing to sync updates.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "It is concerning that SLA breach alerts are missing from the Team Lead dashboard.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "Still broken after clearing browser cache; the filter dropdown returns zero rows incorrectly.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "My account got locked out after MFA device replacement and I cannot sign in to work.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "The date picker keeps saving the previous calendar day in UTC, causing confusion for clients.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "We are worried because overdue card retry failed even after entering a valid Mastercard.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "Mobile table layout overflows awkwardly, making the Reopen button very hard to tap.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "Webhook verification still rejects valid HMAC signatures despite following the guide.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "Waiting two days without an update on our missing receipt is holding up accounting.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "Not ideal at all—reopening a resolved ticket threw an unexpected error even within 3 days.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "THIS IS UNACCEPTABLE!! All portals have been down for an hour and nobody is answering!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "How many times do I have to ask for a refund?! You double-billed our card again and ruined our audit!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "Completely ridiculous service! We are losing paying customers every minute while your checkout crashes!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "Stop ignoring this ticket immediately! Our entire company is locked out and this incompetence is outrageous!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "Worst support experience ever! Four days wasted and the exact same 500 crash still destroys our uploads!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "Fix this broken mess right now or we are canceling our enterprise contract and contacting legal!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "Why on earth did your system leak data errors across records?! Escalate this garbage immediately!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "I am furious! You charged $1,200 without authorization and nobody has responded to three emails!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "URGENT ESCALATION NEEDED NOW!! Every agent is blocked and your terrible bug wiped our comments!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "Are you kidding me?! Still broken after promising a fix yesterday—total waste of our engineering hours!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "This outage is costing us thousands of dollars right now!! Get a senior engineer on this immediately!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "Pathetic reliability! Twice this week your billing service failed and threatened account suspension!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "We are fed up with automated delays! Answer my ticket NOW before we move our business elsewhere!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "Absolute disaster! Expired SSL certificates took down all client webhooks with zero warning!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "Enough excuses—refund the unauthorized charge today or we will file a chargeback immediately!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "Terrible, completely unusable portal right before our launch! Fix this immediately!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "I am sick of chasing support! Nobody bothered reading the logs I attached twice already!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "Shocking incompetence! Disabled accounts can still log in and you treat it like a minor delay?!",
+    "sentiment": "Angry"
+  }
+]

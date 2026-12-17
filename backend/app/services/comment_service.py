@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import logging
+
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.exceptions import (
@@ -27,6 +30,8 @@ from app.schemas.comment import (
 )
 from app.schemas.common import PaginatedResponse, PaginationParams
 from app.services import notification_service, sla_service, ticket_service
+
+logger = logging.getLogger(__name__)
 
 
 def add_comment(
@@ -167,6 +172,35 @@ def add_comment(
                 comment_id=comment.id,
                 now=now,
             )
+
+        if (
+            acting_user.role == UserRole.CUSTOMER.value
+            and not is_internal
+            and not ticket.ai_sentiment_reviewed
+        ):
+            sent_label, sent_score, sent_urgent, _, _ = (
+                ticket_service.analyze_sentiment_safely(payload.body)
+            )
+            if sent_label is not None:
+                # Isolate secondary AI metadata write so a DB error rolls back only the savepoint
+                # and never discards the Customer's comment, SLA resume, or notifications.
+                try:
+                    with db.begin_nested():
+                        ticket_repository.update_ai_sentiment_metadata(
+                            db,
+                            ticket_id=ticket.id,
+                            values={
+                                "ai_sentiment_label": sent_label,
+                                "ai_sentiment_score": sent_score,
+                                "is_urgent_or_angry": sent_urgent,
+                            },
+                        )
+                except SQLAlchemyError as exc:
+                    logger.warning(
+                        "Secondary sentiment metadata update failed safely for ticket_id=%s (%s)",
+                        ticket.id,
+                        type(exc).__name__,
+                    )
 
         db.commit()
     except Exception:

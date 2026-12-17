@@ -8,7 +8,13 @@ from typing import Any
 from sqlalchemy import and_, or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
-from app.models.enums import TicketCategory, TicketPriority, TicketStatus
+from app.models.enums import (
+    AiClassificationSource,
+    SentimentLabel,
+    TicketCategory,
+    TicketPriority,
+    TicketStatus,
+)
 from app.models.ticket import Ticket
 from app.repositories.common import escape_like_term, paginate_select
 
@@ -43,6 +49,7 @@ _PERMITTED_VERSIONED_UPDATE_FIELDS: frozenset[str] = frozenset(
         "ai_category_confidence",
         "ai_priority_confidence",
         "ai_classification_source",
+        "ai_priority_classification_source",
         "ai_sentiment_label",
         "ai_sentiment_score",
         "is_urgent_or_angry",
@@ -50,6 +57,8 @@ _PERMITTED_VERSIONED_UPDATE_FIELDS: frozenset[str] = frozenset(
         "ai_priority_reviewed",
         "ai_category_overridden",
         "ai_priority_overridden",
+        "ai_sentiment_reviewed",
+        "ai_sentiment_overridden",
     }
 )
 
@@ -60,6 +69,14 @@ _PERMITTED_BREACH_METADATA_FIELDS: frozenset[str] = frozenset(
         "first_response_breach_notified_at",
         "resolution_breach_notified_at",
         "escalated_at",
+    }
+)
+
+_PERMITTED_SENTIMENT_METADATA_FIELDS: frozenset[str] = frozenset(
+    {
+        "ai_sentiment_label",
+        "ai_sentiment_score",
+        "is_urgent_or_angry",
     }
 )
 
@@ -95,6 +112,21 @@ def create(
     resolution_due_at: datetime,
     sla_paused_at: datetime | None = None,
     created_at: datetime | None = None,
+    ai_predicted_category: TicketCategory | str | None = None,
+    ai_category_confidence: float | None = None,
+    ai_classification_source: AiClassificationSource | str | None = None,
+    ai_category_reviewed: bool = False,
+    ai_category_overridden: bool = False,
+    ai_predicted_priority: TicketPriority | str | None = None,
+    ai_priority_confidence: float | None = None,
+    ai_priority_classification_source: AiClassificationSource | str | None = None,
+    ai_priority_reviewed: bool = False,
+    ai_priority_overridden: bool = False,
+    ai_sentiment_label: SentimentLabel | str | None = None,
+    ai_sentiment_score: float | None = None,
+    is_urgent_or_angry: bool = False,
+    ai_sentiment_reviewed: bool = False,
+    ai_sentiment_overridden: bool = False,
 ) -> Ticket:
     """Insert a new Ticket row with version=1 and flush to assign its identity."""
     timestamp_kwargs: dict[str, Any] = {}
@@ -122,6 +154,41 @@ def create(
         sla_paused_at=sla_paused_at,
         waiting_paused_seconds=0,
         resolved_paused_seconds=0,
+        ai_predicted_category=(
+            TicketCategory(ai_predicted_category).value
+            if ai_predicted_category is not None
+            else None
+        ),
+        ai_category_confidence=ai_category_confidence,
+        ai_classification_source=(
+            AiClassificationSource(ai_classification_source).value
+            if ai_classification_source is not None
+            else None
+        ),
+        ai_category_reviewed=ai_category_reviewed,
+        ai_category_overridden=ai_category_overridden,
+        ai_predicted_priority=(
+            TicketPriority(ai_predicted_priority).value
+            if ai_predicted_priority is not None
+            else None
+        ),
+        ai_priority_confidence=ai_priority_confidence,
+        ai_priority_classification_source=(
+            AiClassificationSource(ai_priority_classification_source).value
+            if ai_priority_classification_source is not None
+            else None
+        ),
+        ai_priority_reviewed=ai_priority_reviewed,
+        ai_priority_overridden=ai_priority_overridden,
+        ai_sentiment_label=(
+            SentimentLabel(ai_sentiment_label).value
+            if ai_sentiment_label is not None
+            else None
+        ),
+        ai_sentiment_score=ai_sentiment_score,
+        is_urgent_or_angry=is_urgent_or_angry,
+        ai_sentiment_reviewed=ai_sentiment_reviewed,
+        ai_sentiment_overridden=ai_sentiment_overridden,
         **timestamp_kwargs,
     )
     db.add(ticket)
@@ -252,6 +319,17 @@ def update_with_version(
             normalized_values[key] = TicketPriority(val).value
         elif key == "status" and val is not None:
             normalized_values[key] = TicketStatus(val).value
+        elif key == "ai_predicted_category" and val is not None:
+            normalized_values[key] = TicketCategory(val).value
+        elif key == "ai_predicted_priority" and val is not None:
+            normalized_values[key] = TicketPriority(val).value
+        elif (
+            key in {"ai_classification_source", "ai_priority_classification_source"}
+            and val is not None
+        ):
+            normalized_values[key] = AiClassificationSource(val).value
+        elif key == "ai_sentiment_label" and val is not None:
+            normalized_values[key] = SentimentLabel(val).value
         else:
             normalized_values[key] = val
 
@@ -338,6 +416,39 @@ def update_sla_breach_metadata(
         update(Ticket)
         .where(Ticket.id == ticket_id)
         .values(**values)
+        .execution_options(synchronize_session=False)
+    )
+    result = db.execute(stmt)
+    return int(result.rowcount or 0) == 1
+
+
+def update_ai_sentiment_metadata(
+    db: Session,
+    *,
+    ticket_id: int,
+    values: dict[str, Any],
+) -> bool:
+    """Persist background customer-reply sentiment & urgency without bumping Ticket.version."""
+    if not values:
+        raise ValueError("At least one sentiment metadata field must be provided.")
+
+    disallowed = set(values.keys()) - _PERMITTED_SENTIMENT_METADATA_FIELDS
+    if disallowed:
+        raise ValueError(
+            f"Disallowed field(s) in update_ai_sentiment_metadata: {sorted(disallowed)}"
+        )
+
+    normalized_values: dict[str, Any] = {}
+    for key, val in values.items():
+        if key == "ai_sentiment_label" and val is not None:
+            normalized_values[key] = SentimentLabel(val).value
+        else:
+            normalized_values[key] = val
+
+    stmt = (
+        update(Ticket)
+        .where(Ticket.id == ticket_id)
+        .values(**normalized_values)
         .execution_options(synchronize_session=False)
     )
     result = db.execute(stmt)

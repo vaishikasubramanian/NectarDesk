@@ -1,0 +1,482 @@
+[
+  {
+    "title": "Configure SAML SSO identity provider certificate",
+    "description": "Our security team rotated the Okta X.509 signing certificate and we need guidance updating the SAML metadata XML configuration for our workspace.",
+    "category": "Technical"
+  },
+  {
+    "title": "Webhook HMAC signature mismatch on ticket events",
+    "description": "Our Node backend validates the X-NectarDesk-Signature header using SHA-256 over the raw request body, yet verification fails behind our reverse proxy.",
+    "category": "Technical"
+  },
+  {
+    "title": "DNS CNAME verification stuck for custom support subdomain",
+    "description": "We added the CNAME and TXT records in Cloudflare for help.acmecorp.com six hours ago and want to confirm TLS certificate provisioning status.",
+    "category": "Technical"
+  },
+  {
+    "title": "REST API OAuth bearer token returning 401 on /v1/tickets",
+    "description": "Our integration script exchanges client credentials for a token successfully, then receives invalid scope errors when querying ticket endpoints.",
+    "category": "Technical"
+  },
+  {
+    "title": "Outbound firewall IP allowlist for webhook delivery",
+    "description": "Our network security appliance blocks egress and ingress traffic unless static CIDR ranges are whitelisted. Please share your NAT gateway IPs.",
+    "category": "Technical"
+  },
+  {
+    "title": "PostgreSQL SSL cipher configuration for self-hosted connector",
+    "description": "We are setting up the BI read-replica connector with sslmode verify-full and need the intermediate CA bundle plus TLS 1.3 requirements.",
+    "category": "Technical"
+  },
+  {
+    "title": "SCIM directory sync failing on Azure AD group attribute",
+    "description": "User provisioning works via SCIM v2, however nested security groups fail to map because department attribute paths differ from the schema guide.",
+    "category": "Technical"
+  },
+  {
+    "title": "Configure custom SMTP relay on port 587 with STARTTLS",
+    "description": "We want outbound support notifications routed through our corporate Postfix relay using STARTTLS authentication instead of the default sender.",
+    "category": "Technical"
+  },
+  {
+    "title": "API rate limit headers and exponential backoff behavior",
+    "description": "During bulk ticket synchronization our ETL worker hits HTTP 429 responses. How are X-RateLimit-Remaining windows calculated per API key?",
+    "category": "Technical"
+  },
+  {
+    "title": "CORS preflight OPTIONS blocked from internal React dashboard",
+    "description": "Our internal admin portal embeds ticket widgets from localhost and staging origins and sees Access-Control-Allow-Origin missing on preflight.",
+    "category": "Technical"
+  },
+  {
+    "title": "Python SDK connection pooling and keepalive timeout setup",
+    "description": "Long-running worker processes experience intermittent TLS EOF errors after idle periods when reusing HTTP sessions against the REST API.",
+    "category": "Technical"
+  },
+  {
+    "title": "Nginx proxy timeout tuning for large attachment uploads",
+    "description": "Uploading 4 MB log archives behind our corporate Nginx ingress terminates at 30 seconds due to proxy_read_timeout and client_max_body_size defaults.",
+    "category": "Technical"
+  },
+  {
+    "title": "TLS mutual authentication setup for partner gateway",
+    "description": "Compliance requires mTLS client certificate pinning between our API gateway and your ingestion endpoint. Where do we register the client fingerprint?",
+    "category": "Technical"
+  },
+  {
+    "title": "GraphQL cursor pagination returning duplicate edges",
+    "description": "When syncing modified records ordered by updated_at using after cursors, records edited mid-sync shift across pages without a secondary sort key.",
+    "category": "Technical"
+  },
+  {
+    "title": "Redis session store failover configuration in Kubernetes",
+    "description": "During Redis Sentinel primary switchover, worker pods briefly lose cache connectivity and need recommended retry-on-timeout client parameters.",
+    "category": "Technical"
+  },
+  {
+    "title": "Webhook payload compression and UTF-8 encoding settings",
+    "description": "Does your webhook dispatcher send gzip content-encoding or chunked transfer payloads when ticket descriptions include multi-byte characters?",
+    "category": "Technical"
+  },
+  {
+    "title": "Duplicate credit card charge on March renewal",
+    "description": "Our corporate Visa ending in 4418 shows two identical $299 charges on March 3 for the same workspace subscription. Please refund the extra charge.",
+    "category": "Billing"
+  },
+  {
+    "title": "Download historical VAT invoices for 2025 fiscal audit",
+    "description": "Our finance controller needs PDF copies of all monthly receipts from January through December displaying our company VAT registration number.",
+    "category": "Billing"
+  },
+  {
+    "title": "Apply tax exemption certificate to upcoming renewal",
+    "description": "We are a registered non-profit organization and attached our state tax-exempt form so future monthly statements omit sales tax.",
+    "category": "Billing"
+  },
+  {
+    "title": "Downgrade annual Pro subscription and calculate proration",
+    "description": "We are reducing team headcount from 25 seats to 12 seats next cycle and would like to know how unused seat credits apply to the next invoice.",
+    "category": "Billing"
+  },
+  {
+    "title": "Failed automatic card payment on invoice #INV-9042",
+    "description": "Our previous card expired last week and we added a new Mastercard in the billing portal. Please retry collecting the overdue balance.",
+    "category": "Billing"
+  },
+  {
+    "title": "Switch payment method from credit card to annual ACH wire",
+    "description": "Procurement prefers paying via bank wire transfer with Net 30 purchase order terms instead of recurring card billing.",
+    "category": "Billing"
+  },
+  {
+    "title": "Seat license count mismatch on latest monthly statement",
+    "description": "Our statement billed us for 18 agent seats although we deactivated four support staff members before the billing cycle cutoff date.",
+    "category": "Billing"
+  },
+  {
+    "title": "Partner promo code discount missing from checkout charge",
+    "description": "We entered the startup accelerator coupon during plan upgrade, yet the full list price was debited from our account.",
+    "category": "Billing"
+  },
+  {
+    "title": "Update legal billing address and accounts payable email",
+    "description": "Our headquarters moved to a new street address in Austin and all future invoices should be sent to ap@northstar.example.",
+    "category": "Billing"
+  },
+  {
+    "title": "Request refund for accidentally purchased analytics add-on",
+    "description": "A manager clicked upgrade on the reporting add-on package yesterday by mistake. Nobody has used it and we ask for a full reversal.",
+    "category": "Billing"
+  },
+  {
+    "title": "Credit memo needed after canceling enterprise trial early",
+    "description": "We ended our pilot contract ten days before renewal and need an official credit note reconciling the outstanding ledger balance.",
+    "category": "Billing"
+  },
+  {
+    "title": "Renewal pricing quote for 40 support seats",
+    "description": "Our CFO is preparing next quarter's budget and requested a formal quote for 40 agents on an annual billing commitment.",
+    "category": "Billing"
+  },
+  {
+    "title": "Unexpected currency conversion surcharge on EUR invoice",
+    "description": "Our European subsidiary expected Euro billing, however the settlement receipt converted from USD with an extra bank fee.",
+    "category": "Billing"
+  },
+  {
+    "title": "Cancel scheduled subscription auto-renewal before Friday",
+    "description": "Please ensure our workspace subscription does not auto-renew at the end of this month while preserving read access through the paid term.",
+    "category": "Billing"
+  },
+  {
+    "title": "Receipt missing purchase order reference number",
+    "description": "Accounting rejected payment reimbursement because invoice #INV-8811 omitted PO-2026-412 on the line-item PDF header.",
+    "category": "Billing"
+  },
+  {
+    "title": "Overage charges on monthly API usage tier",
+    "description": "Can you break down the $85 overage fee on our February statement so finance can verify which workspace exceeded quota?",
+    "category": "Billing"
+  },
+  {
+    "title": "Locked out after losing MFA authenticator phone",
+    "description": "I replaced my smartphone yesterday and lost my recovery codes, so I cannot complete two-factor authentication to sign in.",
+    "category": "Account"
+  },
+  {
+    "title": "Transfer workspace Admin ownership to new team director",
+    "description": "Our previous workspace administrator left the company and we need to promote Maya Patel's login to primary Admin owner.",
+    "category": "Account"
+  },
+  {
+    "title": "Teammate invitation email never arrived in inbox",
+    "description": "I invited jordan@riverbank.io to join as a Support Agent twice today, yet no sign-up link appears in their inbox or spam folder.",
+    "category": "Account"
+  },
+  {
+    "title": "Deactivate departing employee login immediately",
+    "description": "Please disable user access and revoke active sessions for alex.mercer@clientco.com effective today following offboarding.",
+    "category": "Account"
+  },
+  {
+    "title": "Merge duplicate customer profiles created under two emails",
+    "description": "A client registered once with a personal Gmail and again with a work address. We want both logins consolidated under their corporate profile.",
+    "category": "Account"
+  },
+  {
+    "title": "Change user email domain after company rebrand",
+    "description": "Our staff emails are migrating from @oldbrand.com to @newbrand.com. How do we update existing user login addresses without losing ticket history?",
+    "category": "Account"
+  },
+  {
+    "title": "Password reset verification link expired before I clicked it",
+    "description": "I requested a password reset earlier this morning, saw the email an hour later, and now the login recovery page says the link expired.",
+    "category": "Account"
+  },
+  {
+    "title": "Promote Support Agent user role to Team Lead",
+    "description": "Priya Nair now supervises the weekend escalation queue and needs her user role elevated from Support Agent to Team Lead.",
+    "category": "Account"
+  },
+  {
+    "title": "Account suspended after too many failed sign-in attempts",
+    "description": "My colleague mistyped her password several times during travel and her login is currently blocked. Can you unlock her access?",
+    "category": "Account"
+  },
+  {
+    "title": "Update my user profile display name and timezone",
+    "description": "My profile still shows UTC timestamps and my maiden surname. Where can I edit my personal account profile settings?",
+    "category": "Account"
+  },
+  {
+    "title": "Grant Customer portal access to a newly onboarded client contact",
+    "description": "We added a new stakeholder at Summit Logistics and need a portal invitation code generated for their user registration.",
+    "category": "Account"
+  },
+  {
+    "title": "Audit user login sessions from unrecognized IP address",
+    "description": "I noticed an unfamiliar sign-in timestamp on my user profile and would like active JWT sessions revoked across all browsers.",
+    "category": "Account"
+  },
+  {
+    "title": "Cannot enable Support Agent assignment availability toggle",
+    "description": "My newly created agent profile defaults to unavailable for round-robin assignment and I do not see permission to switch it on.",
+    "category": "Account"
+  },
+  {
+    "title": "Email confirmation bounce when registering Customer user",
+    "description": "A new client tried registering with our company invite code but typed a typo in their email address and cannot log in.",
+    "category": "Account"
+  },
+  {
+    "title": "Revoke stale company invitation code after contractor departed",
+    "description": "An external vendor still holds an unused invite code for Acme Corp. Please deactivate that invitation link so nobody else can sign up.",
+    "category": "Account"
+  },
+  {
+    "title": "Configure role mapping for new staff onboarding logins",
+    "description": "Every new helpdesk hire needs a standard Support Agent account created with password login enabled before Monday training.",
+    "category": "Account"
+  },
+  {
+    "title": "HTTP 500 error when downloading PNG ticket attachment",
+    "description": "Clicking Download on screenshot.png on ticket #1042 fails with an unhandled 500 Internal Server Error response from the API.",
+    "category": "Bug"
+  },
+  {
+    "title": "Save button freezes after editing ticket description on Safari",
+    "description": "In Safari 17 on macOS, pressing Save Changes leaves the button stuck on Saving forever with a console TypeError in TicketDetailPage.",
+    "category": "Bug"
+  },
+  {
+    "title": "CSV export drops accented UTF-8 characters and truncates rows",
+    "description": "Exporting tickets with German umlauts produces garbled Mojibake text in Excel and stops after row 250 despite 400 matching records.",
+    "category": "Bug"
+  },
+  {
+    "title": "Notification unread badge count never clears after Mark All Read",
+    "description": "Even after clicking Mark all as read and receiving a 200 response, the header bell counter stays stuck showing 3 unread alerts until hard refresh.",
+    "category": "Bug"
+  },
+  {
+    "title": "Pagination jumps back to page 1 when clearing search filter",
+    "description": "While viewing page 4 of the ticket table, toggling the priority dropdown resets the offset unpredictably and renders duplicate rows.",
+    "category": "Bug"
+  },
+  {
+    "title": "Filter by Waiting on Customer returns empty table despite counter",
+    "description": "The summary badge shows 9 Waiting on Customer tickets, yet selecting that filter in the list view renders zero rows.",
+    "category": "Bug"
+  },
+  {
+    "title": "Date picker stores expiration timestamp one day earlier in UTC",
+    "description": "Selecting December 20 in the invitation expiry calendar input saves December 19 18:30Z due to a local timezone offset bug.",
+    "category": "Bug"
+  },
+  {
+    "title": "Draft comment text disappears if another tab updates ticket version",
+    "description": "When a 409 conflict banner triggers while editing a ticket reply, the textarea wipes out the entire message I just typed.",
+    "category": "Bug"
+  },
+  {
+    "title": "SLA countdown timer keeps advancing while ticket is paused",
+    "description": "Ticket #892 entered Waiting on Customer two hours ago, yet the UI badge still ticks down instead of showing Paused.",
+    "category": "Bug"
+  },
+  {
+    "title": "Mobile layout horizontal overflow hides action buttons",
+    "description": "On 375px mobile viewports the ticket table overflows off the right edge and the Reopen button is unreachable without zooming out.",
+    "category": "Bug"
+  },
+  {
+    "title": "Blank white screen on /tickets/new after session timeout",
+    "description": "When a stored token expires mid-navigation, React throws an uncaught Cannot read properties of null crash instead of redirecting to login.",
+    "category": "Bug"
+  },
+  {
+    "title": "Double-clicking Create Ticket submits duplicate identical tickets",
+    "description": "The Submit button briefly re-enables before route navigation completes, allowing two identical tickets (#1104 and #1105) to be created.",
+    "category": "Bug"
+  },
+  {
+    "title": "Uploading valid JPEG fails with false content-mismatch error",
+    "description": "A camera photo with uppercase .JPG extension and valid EXIF headers is wrongly rejected as corrupted image content.",
+    "category": "Bug"
+  },
+  {
+    "title": "Contact ticket history page crashes on 403 unassigned ticket click",
+    "description": "Opening a contact history item that a Support Agent cannot inspect shows an unhandled promise rejection instead of an access notice.",
+    "category": "Bug"
+  },
+  {
+    "title": "Reopen form remains visible on already Closed tickets",
+    "description": "Even after the 7-day auto-close sweep marks a ticket Closed, refreshing the page still renders the Reopen button until clicked.",
+    "category": "Bug"
+  },
+  {
+    "title": "Inline markdown code blocks overflow ticket description card",
+    "description": "Pasting long stack traces without spaces stretches the ticket detail container past the right sidebar.",
+    "category": "Bug"
+  },
+  {
+    "title": "Add Slack channel alerts for Urgent SLA escalations",
+    "description": "It would greatly help our operations team if NectarDesk could post a formatted alert card into a chosen Slack channel whenever a ticket breaches SLA.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Support bulk CSV import for CRM companies and contacts",
+    "description": "We are onboarding 400 B2B clients next month and would love a CSV bulk importer with preview validation instead of entering contacts one by one.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Saved filter presets for the team ticket queue",
+    "description": "Please allow Support Agents and Team Leads to bookmark frequent filter combinations such as Urgent + Unassigned as one-click sidebar tabs.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Keyboard shortcuts for fast ticket triage and replies",
+    "description": "Power agents would benefit from hotkeys like J/K to step between tickets, R to focus the reply editor, and N for internal notes.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Custom ticket metadata fields per enterprise company",
+    "description": "We would appreciate configurable custom fields like Order ID and Environment Version on the ticket creation form.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Scheduled weekly PDF analytics summary emailed to leads",
+    "description": "Can we add an option to email a weekly SLA compliance and ticket volume digest every Monday morning to Team Leads?",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Dark mode theme and compact table row density option",
+    "description": "Night-shift support engineers asked for a dark color scheme toggle and compact table spacing to fit more tickets on screen.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Multi-file drag and drop attachment upload queue",
+    "description": "Allowing customers to drag multiple screenshots at once onto the comment box with progress bars would streamline bug reporting.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Export dashboard SLA charts to PNG or CSV",
+    "description": "Team Leads want an Export Report button on the analytics view to include SLA metrics in monthly customer QBR slide decks.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Merge two duplicate support tickets into one thread",
+    "description": "When customers submit follow-up tickets instead of replying to the original thread, agents need a Merge Ticket action preserving comments.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Priority-weighted round-robin or skill-based routing",
+    "description": "Feature suggestion: let Admins assign agent skill tags so Billing tickets route only to agents certified in billing workflows.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Rich text formatting toolbar for ticket descriptions and notes",
+    "description": "Adding bold, bullet lists, and inline screenshot pasting inside the reply box would make troubleshooting steps much clearer.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Public status page widget for Customers",
+    "description": "We suggest adding an optional service status banner on the Customer Portal so clients see known outages before raising duplicate tickets.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Configure custom business hours for SLA pause calculations",
+    "description": "Instead of 24/7 SLA clocks, please consider supporting weekday 9-to-5 business-hour calendars per regional support team.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Allow Customers to CC teammates on a company ticket",
+    "description": "Clients often ask for another colleague in the same organization to receive notification updates on an open ticket.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Filter ticket history by date range",
+    "description": "Adding Created From and Created To date filters on the tickets list would make quarterly retrospective reviews far easier.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Request SOC 2 Type II report and GDPR DPA documentation",
+    "description": "Our legal vendor review team needs a copy of your latest SOC 2 compliance attestation and standard Data Processing Addendum.",
+    "category": "General"
+  },
+  {
+    "title": "What are your live support operating hours and holiday schedule?",
+    "description": "Could you share your standard regional support coverage hours and upcoming public holiday response schedule for Q2?",
+    "category": "General"
+  },
+  {
+    "title": "Schedule a live onboarding walkthrough for our support managers",
+    "description": "We recently signed up and would appreciate a 30-minute onboarding call to walk our team leads through ticket queues and SLA policies.",
+    "category": "General"
+  },
+  {
+    "title": "Request access to a sandbox environment for agent training",
+    "description": "Before launching to customers next week, can we spin up a non-production sandbox workspace for staff training exercises?",
+    "category": "General"
+  },
+  {
+    "title": "Where can I find documentation for getting started with NectarDesk?",
+    "description": "I am new to the platform and looking for introductory user guides, terminology definitions, and best-practice handbooks.",
+    "category": "General"
+  },
+  {
+    "title": "Data retention and deletion policy inquiry",
+    "description": "How long are closed tickets and uploaded attachments retained after a customer contract concludes, and what is your archival policy?",
+    "category": "General"
+  },
+  {
+    "title": "Partnership and agency reseller program details",
+    "description": "We run a boutique IT consultancy and would like to speak with your partnerships contact about becoming an implementation partner.",
+    "category": "General"
+  },
+  {
+    "title": "Clarify difference between Support Agent and Team Lead permissions",
+    "description": "Before finalizing our internal org chart, could you summarize which workflows belong to Support Agents versus Team Leads?",
+    "category": "General"
+  },
+  {
+    "title": "Request product roadmap overview for upcoming release",
+    "description": "Our IT steering committee is reviewing tools for next year and asked whether you share a high-level quarterly product roadmap.",
+    "category": "General"
+  },
+  {
+    "title": "Security questionnaire vendor assessment form",
+    "description": "Our procurement team attached a standard SIG Lite security vendor questionnaire for your compliance contact to complete.",
+    "category": "General"
+  },
+  {
+    "title": "Where are your primary cloud data centers hosted?",
+    "description": "Customers in our region ask about data residency options and which geographic regions host primary application storage.",
+    "category": "General"
+  },
+  {
+    "title": "General question about ticket priority definitions",
+    "description": "Could you share recommended internal guidelines for when customers should choose High versus Urgent priority when opening a ticket?",
+    "category": "General"
+  },
+  {
+    "title": "Release notes archive and change announcement mailing list",
+    "description": "Is there a public changelog or newsletter our operations team can subscribe to for monthly release highlights?",
+    "category": "General"
+  },
+  {
+    "title": "Demo environment credentials for executive stakeholder review",
+    "description": "Our VP of Customer Success asked for a quick product tour and overview of available reporting capabilities.",
+    "category": "General"
+  },
+  {
+    "title": "Accessibility VPAT conformance documentation request",
+    "description": "Our university accessibility office requires a completed VPAT WCAG 2.1 summary before campus-wide software adoption.",
+    "category": "General"
+  },
+  {
+    "title": "General inquiry regarding enterprise SLA availability guarantees",
+    "description": "Could you clarify what uptime service-level commitment applies to hosted cloud workspaces and planned maintenance windows?",
+    "category": "General"
+  }
+]

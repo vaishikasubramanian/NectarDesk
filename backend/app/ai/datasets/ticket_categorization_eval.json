@@ -1,0 +1,212 @@
+[
+  {
+    "title": "IdP SAML assertion signature validation rejecting metadata rotation",
+    "description": "After updating the SHA-256 certificate thumbprint in PingFederate, single sign-on assertions fail verification with invalid signature errors.",
+    "category": "Technical"
+  },
+  {
+    "title": "Kubernetes ingress mTLS client handshake dropping API traffic",
+    "description": "Traffic passing through Envoy requires TLS 1.3 cipher alignment and trusted CA chain configuration before hitting the webhook listener.",
+    "category": "Technical"
+  },
+  {
+    "title": "Webhook retries flooding downstream endpoint after 504 timeout",
+    "description": "Could you explain the exponential retry intervals and maximum payload size when a subscriber returns gateway timeout?",
+    "category": "Technical"
+  },
+  {
+    "title": "pgBouncer transaction pooling compatibility with SQLAlchemy drivers",
+    "description": "Preparing a dedicated analytics bridge and checking whether prepared statements should be disabled under transaction pooling mode.",
+    "category": "Technical"
+  },
+  {
+    "title": "S3 presigned URL CORS headers missing for custom domain",
+    "description": "Browser uploads from our intranet fail preflight checks unless Access-Control-Allow-Headers includes Authorization and Content-Type.",
+    "category": "Technical"
+  },
+  {
+    "title": "IPv6 NAT egress addresses needed for private VPN tunnel",
+    "description": "Our firewall administrator needs static IPv4 or IPv6 gateway prefixes to allow outbound webhook deliveries into our VPC.",
+    "category": "Technical"
+  },
+  {
+    "title": "CLI automation script receiving HTTP 429 throttle limit",
+    "description": "A nightly batch sync calling the REST tickets search endpoint exceeds burst limits; what Retry-After semantics should the script obey?",
+    "category": "Technical"
+  },
+  {
+    "title": "Incorrect company EIN printed on quarterly statement PDF",
+    "description": "Our accounting audit flagged that receipt #4491 omitted our federal tax ID and still lists last year's PO amount.",
+    "category": "Billing"
+  },
+  {
+    "title": "ACH direct debit bounced twice despite sufficient funds",
+    "description": "Our corporate checking account bank blocked the ACH pull; please share your originator ID so treasury can authorize future debits.",
+    "category": "Billing"
+  },
+  {
+    "title": "Prorated credit missing after reducing seats mid-quarter",
+    "description": "We removed ten unused licenses on November 10, yet the December renewal debit charged the original seat total without adjustment.",
+    "category": "Billing"
+  },
+  {
+    "title": "Convert monthly subscription to prepaid annual wire contract",
+    "description": "Procurement signed an annual order form and asked us to stop monthly card charges and issue a wire invoice instead.",
+    "category": "Billing"
+  },
+  {
+    "title": "Re-send lost March payment receipt to finance alias",
+    "description": "Our bookkeeper needs the paid PDF receipt for $450 charged on March 14 re-emailed to invoices@blueridge.example.",
+    "category": "Billing"
+  },
+  {
+    "title": "Refund request for overlapping duplicate workspace subscription",
+    "description": "Two managers accidentally paid for separate Starter plans using corporate cards this week and need one subscription refunded.",
+    "category": "Billing"
+  },
+  {
+    "title": "Clarify bandwidth overage fee on February statement",
+    "description": "There is an extra $60 line item labeled overage on our monthly bill that does not match our agreed flat-rate contract.",
+    "category": "Billing"
+  },
+  {
+    "title": "Reset 2FA device after employee laptop and phone wipe",
+    "description": "A support supervisor had both devices wiped by IT and can no longer pass two-factor sign-in without backup codes.",
+    "category": "Account"
+  },
+  {
+    "title": "Reassign primary organization owner after founder departure",
+    "description": "The original account creator no longer works here and we need Admin privileges transferred to elena@clearwater.io.",
+    "category": "Account"
+  },
+  {
+    "title": "Customer sign-up invitation expired before onboarding",
+    "description": "A new client clicked their registration invite two days after expiration and needs a fresh code issued to create a login.",
+    "category": "Account"
+  },
+  {
+    "title": "Disable inactive contractor account and revoke tokens",
+    "description": "Our seasonal QA vendor finished their engagement today; please deactivate their login and invalidate active JWT sessions.",
+    "category": "Account"
+  },
+  {
+    "title": "Update login email address following employee name change",
+    "description": "A team member changed her corporate mailbox from s.clark to s.bennett and needs her user sign-in updated without recreating her history.",
+    "category": "Account"
+  },
+  {
+    "title": "Unlock user profile frozen by repeated bad passwords",
+    "description": "A customer entered the wrong password six times on mobile and now receives an account lockout notice when signing in.",
+    "category": "Account"
+  },
+  {
+    "title": "Enable agent round-robin availability on new staff login",
+    "description": "Our newly hired agent signed in cleanly, however her user profile remains marked unavailable for automatic ticket routing.",
+    "category": "Account"
+  },
+  {
+    "title": "Unhandled 500 error when opening ticket with empty note",
+    "description": "Submitting the status transition dialog with spaces in the note triggers an internal server traceback instead of validation text.",
+    "category": "Bug"
+  },
+  {
+    "title": "Notification counter badge stays stale after viewing alert",
+    "description": "Marking an unread SLA alert as read updates the list row styling, yet the top navigation badge still displays 1 until reload.",
+    "category": "Bug"
+  },
+  {
+    "title": "Ticket table sorting flips ascending and descending randomly",
+    "description": "Clicking Next Page after filtering by High priority duplicates ticket #308 across pages 1 and 2 and omits #311.",
+    "category": "Bug"
+  },
+  {
+    "title": "Modal backdrop blocks scrolling on Firefox mobile browser",
+    "description": "Opening the Edit Company dialog on Firefox Android traps vertical scrolling so the Submit button sits unreachable below the fold.",
+    "category": "Bug"
+  },
+  {
+    "title": "Attachments fail silently when filename contains parentheses",
+    "description": "Uploading report (final).pdf flashes a brief spinner then disappears without saving or displaying an error alert.",
+    "category": "Bug"
+  },
+  {
+    "title": "Timestamp converts incorrectly to local timezone on CSV export",
+    "description": "Created timestamps exported to CSV drift by five hours compared to the ticket detail sidebar.",
+    "category": "Bug"
+  },
+  {
+    "title": "Reply textarea loses unsaved typing on background poll",
+    "description": "Whenever the unread notification poll ticks, the open comment input briefly re-renders and drops the last typed sentence.",
+    "category": "Bug"
+  },
+  {
+    "title": "Microsoft Teams adaptive card notifications on SLA breach",
+    "description": "Would love native Teams webhook notifications so duty leads get pinged directly in our incident channel when High tickets breach.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Support keyboard hotkeys to triage ticket queues faster",
+    "description": "Adding single-key shortcuts to switch tabs, post internal notes, and jump to next unassigned ticket would speed up daily triage.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Bulk assign multiple selected tickets from list view",
+    "description": "Team Leads need checkboxes on the tickets table to reassign ten backlog items to a new agent in one action.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Allow dark mode appearance toggle in user preferences",
+    "description": "Several engineers on night rotation asked for a high-contrast dark theme option across the workspace dashboard.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Scheduled monthly CSV export of SLA metrics to S3 or email",
+    "description": "Feature idea: automate exporting resolution metrics and ticket counts at month-end for executive board reporting.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Link related child tickets to a parent incident ticket",
+    "description": "During major outages multiple customers file duplicate tickets; linking child tickets to one parent record would simplify updates.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Customizable ticket template fields for hardware orders",
+    "description": "It would help our IT desk to define required serial number and asset tag dropdowns per ticket category.",
+    "category": "Feature Request"
+  },
+  {
+    "title": "Request ISO 27001 certificate for annual compliance check",
+    "description": "Our risk management team conducts yearly vendor reviews and needs your current ISO 27001 certification PDF and privacy addendum.",
+    "category": "General"
+  },
+  {
+    "title": "Inquire about weekend support desk coverage hours",
+    "description": "Before expanding our rollout to Europe, could you clarify standard support hours on Saturdays and Sundays?",
+    "category": "General"
+  },
+  {
+    "title": "Book introductory training session for 12 support agents",
+    "description": "We would appreciate a guided training session next Tuesday covering basic ticket workflows and best practices for new hires.",
+    "category": "General"
+  },
+  {
+    "title": "Questions regarding EU data residency and hosting regions",
+    "description": "Our privacy officer asked which cloud regions host PostgreSQL backups and attachment storage for European organizations.",
+    "category": "General"
+  },
+  {
+    "title": "Where can customers read user documentation and release notes?",
+    "description": "Please share links to your help center overview and product release changelog so our staff can bookmark them.",
+    "category": "General"
+  },
+  {
+    "title": "Inquire about consulting partner referral program",
+    "description": "We advise mid-market service teams on CRM rollouts and want to connect with your partner desk about referral terms.",
+    "category": "General"
+  },
+  {
+    "title": "Guidance on classifying Urgent versus High support requests",
+    "description": "Could you share standard examples to put in our internal handbook so staff pick consistent priority levels?",
+    "category": "General"
+  }
+]

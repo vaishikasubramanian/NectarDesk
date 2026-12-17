@@ -1,6 +1,7 @@
 """Application configuration loaded from the project root .env file."""
 
 from functools import lru_cache
+import math
 from pathlib import Path
 
 from pydantic import field_validator
@@ -69,6 +70,36 @@ class Settings(BaseSettings):
     SMTP_USE_SSL: bool = False
     SMTP_TIMEOUT_SECONDS: int = 10
 
+    # AI ticket categorization settings (local in-memory TF-IDF + LogisticRegression + keyword fallback).
+    # Note: AI_CATEGORY_MIN_CONFIDENCE and AI_CATEGORY_MIN_MARGIN gate uncalibrated
+    # classifier score outputs as uncertainty heuristics, not calibrated true probabilities.
+    AI_CATEGORIZATION_ENABLED: bool = True
+    AI_CATEGORY_MIN_CONFIDENCE: float = 0.35
+    AI_CATEGORY_MIN_MARGIN: float = 0.08
+    AI_CATEGORY_MIN_SAMPLES_PER_CLASS: int = 5
+
+    # AI ticket priority prediction settings (independent TF-IDF + LogisticRegression + keyword fallback).
+    # Note: AI_PRIORITY_MIN_CONFIDENCE and AI_PRIORITY_MIN_MARGIN gate uncalibrated classifier scores.
+    AI_PRIORITY_ENABLED: bool = True
+    AI_PRIORITY_MIN_CONFIDENCE: float = 0.40
+    AI_PRIORITY_MIN_MARGIN: float = 0.08
+    AI_PRIORITY_MIN_SAMPLES_PER_CLASS: int = 5
+
+    # AI ticket sentiment & urgency settings (independent TF-IDF + LogisticRegression + rule fallback).
+    # Note: AI_SENTIMENT_MIN_CONFIDENCE and AI_SENTIMENT_MIN_MARGIN gate uncalibrated
+    # classifier score heuristics selected via stratified CV on the seed corpus.
+    AI_SENTIMENT_ENABLED: bool = True
+    AI_SENTIMENT_MIN_CONFIDENCE: float = 0.35
+    AI_SENTIMENT_MIN_MARGIN: float = 0.05
+    AI_SENTIMENT_MIN_SAMPLES_PER_CLASS: int = 5
+
+    # AI reply draft suggestion settings (TF-IDF cosine similarity over same-company resolved tickets).
+    # Note: AI_REPLY_MIN_SIMILARITY is an uncalibrated lexical cosine threshold in [0.0, 1.0].
+    AI_REPLY_SUGGESTIONS_ENABLED: bool = True
+    AI_REPLY_MIN_SIMILARITY: float = 0.20
+    AI_REPLY_TOP_K: int = 3
+    AI_REPLY_MAX_CANDIDATES: int = 100
+
     @field_validator(
         "BACKGROUND_SWEEP_INTERVAL_SECONDS",
         "PASSWORD_RESET_TOKEN_EXPIRE_MINUTES",
@@ -76,6 +107,11 @@ class Settings(BaseSettings):
         "PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS",
         "SMTP_PORT",
         "SMTP_TIMEOUT_SECONDS",
+        "AI_CATEGORY_MIN_SAMPLES_PER_CLASS",
+        "AI_PRIORITY_MIN_SAMPLES_PER_CLASS",
+        "AI_SENTIMENT_MIN_SAMPLES_PER_CLASS",
+        "AI_REPLY_TOP_K",
+        "AI_REPLY_MAX_CANDIDATES",
         mode="before",
     )
     @classmethod
@@ -92,6 +128,8 @@ class Settings(BaseSettings):
         "PASSWORD_RESET_RATE_LIMIT_REQUESTS",
         "PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS",
         "SMTP_TIMEOUT_SECONDS",
+        "AI_REPLY_TOP_K",
+        "AI_REPLY_MAX_CANDIDATES",
     )
     @classmethod
     def _validate_positive_int_settings(cls, value: int, info: object) -> int:
@@ -105,6 +143,68 @@ class Settings(BaseSettings):
     def _validate_smtp_port(cls, value: int) -> int:
         if not 1 <= value <= 65535:
             raise ValueError("SMTP_PORT must be between 1 and 65535.")
+        return value
+
+    @field_validator("AI_REPLY_TOP_K")
+    @classmethod
+    def _validate_reply_top_k(cls, value: int) -> int:
+        if value > 10:
+            raise ValueError("AI_REPLY_TOP_K must be between 1 and 10.")
+        return value
+
+    @field_validator("AI_REPLY_MAX_CANDIDATES")
+    @classmethod
+    def _validate_reply_max_candidates(cls, value: int) -> int:
+        if value > 500:
+            raise ValueError("AI_REPLY_MAX_CANDIDATES must be between 1 and 500.")
+        return value
+
+    @field_validator(
+        "AI_CATEGORY_MIN_CONFIDENCE",
+        "AI_CATEGORY_MIN_MARGIN",
+        "AI_PRIORITY_MIN_CONFIDENCE",
+        "AI_PRIORITY_MIN_MARGIN",
+        "AI_SENTIMENT_MIN_CONFIDENCE",
+        "AI_SENTIMENT_MIN_MARGIN",
+        "AI_REPLY_MIN_SIMILARITY",
+        mode="before",
+    )
+    @classmethod
+    def _reject_boolean_ai_float_settings(cls, value: object, info: object) -> object:
+        """Reject boolean values for AI probability/margin threshold settings."""
+        if isinstance(value, bool):
+            field_name = getattr(info, "field_name", "Setting")
+            raise ValueError(f"{field_name} must be a finite float between 0.0 and 1.0.")
+        return value
+
+    @field_validator(
+        "AI_CATEGORY_MIN_CONFIDENCE",
+        "AI_CATEGORY_MIN_MARGIN",
+        "AI_PRIORITY_MIN_CONFIDENCE",
+        "AI_PRIORITY_MIN_MARGIN",
+        "AI_SENTIMENT_MIN_CONFIDENCE",
+        "AI_SENTIMENT_MIN_MARGIN",
+        "AI_REPLY_MIN_SIMILARITY",
+    )
+    @classmethod
+    def _validate_unit_interval_settings(cls, value: float, info: object) -> float:
+        """Validate AI thresholds remain finite values within [0.0, 1.0]."""
+        field_name = getattr(info, "field_name", "Setting")
+        if not math.isfinite(value) or not 0.0 <= value <= 1.0:
+            raise ValueError(f"{field_name} must be a finite float between 0.0 and 1.0.")
+        return float(value)
+
+    @field_validator(
+        "AI_CATEGORY_MIN_SAMPLES_PER_CLASS",
+        "AI_PRIORITY_MIN_SAMPLES_PER_CLASS",
+        "AI_SENTIMENT_MIN_SAMPLES_PER_CLASS",
+    )
+    @classmethod
+    def _validate_min_samples_per_class(cls, value: int, info: object) -> int:
+        """Require at least two training samples per class for supervised splitting/fitting."""
+        if value < 2:
+            field_name = getattr(info, "field_name", "Setting")
+            raise ValueError(f"{field_name} must be at least 2.")
         return value
 
     @field_validator("EMAIL_BACKEND")

@@ -110,7 +110,31 @@ def test_migration_upgrade_downgrade_upgrade_round_trip(
             assert tables == expected_tables
 
             rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            assert rev == "4f8e2c9a1b3d"
+            assert rev == "9c3d7e2a4b1f"
+
+            ticket_ai_cols = {
+                row[0]: (row[1], row[2])
+                for row in conn.execute(
+                    text(
+                        "SELECT column_name, is_nullable, column_default "
+                        "FROM information_schema.columns "
+                        "WHERE table_schema = 'public' AND table_name = 'tickets' "
+                        "AND column_name IN ("
+                        "'ai_priority_classification_source', "
+                        "'ai_sentiment_reviewed', "
+                        "'ai_sentiment_overridden'"
+                        ")"
+                    )
+                ).fetchall()
+            }
+            assert set(ticket_ai_cols.keys()) == {
+                "ai_priority_classification_source",
+                "ai_sentiment_reviewed",
+                "ai_sentiment_overridden",
+            }
+            assert ticket_ai_cols["ai_priority_classification_source"][0] == "YES"
+            assert ticket_ai_cols["ai_sentiment_reviewed"][0] == "NO"
+            assert ticket_ai_cols["ai_sentiment_overridden"][0] == "NO"
 
             user_tv_col = conn.execute(
                 text(
@@ -166,7 +190,7 @@ def test_migration_upgrade_downgrade_upgrade_round_trip(
         command.upgrade(alembic_cfg, "head")
         with inspect_engine.connect() as conn:
             rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            assert rev == "4f8e2c9a1b3d"
+            assert rev == "9c3d7e2a4b1f"
             reupgraded_rows = conn.execute(
                 text(
                     "SELECT priority, first_response_minutes, resolution_minutes "
@@ -175,6 +199,25 @@ def test_migration_upgrade_downgrade_upgrade_round_trip(
             ).fetchall()
             assert len(reupgraded_rows) == 4
             assert ("High", 180, 1440) in [(r[0], r[1], r[2]) for r in reupgraded_rows]
+
+        command.downgrade(alembic_cfg, "4f8e2c9a1b3d")
+        with inspect_engine.connect() as conn:
+            assert (
+                conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+                == "4f8e2c9a1b3d"
+            )
+            removed_cols = conn.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_schema = 'public' AND table_name = 'tickets' "
+                    "AND column_name IN ("
+                    "'ai_priority_classification_source', "
+                    "'ai_sentiment_reviewed', "
+                    "'ai_sentiment_overridden'"
+                    ")"
+                )
+            ).scalars().all()
+            assert removed_cols == []
 
         # 4. Second full downgrade -> upgrade round-trip confirms clean restoration from base
         command.downgrade(alembic_cfg, "base")

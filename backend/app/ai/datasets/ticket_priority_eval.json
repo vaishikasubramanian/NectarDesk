@@ -1,0 +1,142 @@
+[
+  {
+    "title": "Site completely down — 503 outage hitting every enterprise tenant",
+    "description": "All live endpoints went dead five minutes ago. Customers cannot log in, submit incidents, or view status updates.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Critical security breach: leaked API credentials actively exploited",
+    "description": "Unauthorized exports started moments ago from an unknown IP. Emergency token invalidation and lockdown required immediately.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Checkout billing processor dead — zero purchases succeeding",
+    "description": "Customers see unhandled 500 gateway crashes on every card submission, stopping 100% of live orders.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Entire workspace locked out due to expired IdP signing cert",
+    "description": "Nobody across our 500-person organization can authenticate since 06:00 UTC today.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Suspected data corruption — ticket descriptions overwriting across IDs",
+    "description": "Emergency database integrity problem: two unrelated records displayed swapped body text after a save crash.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Automated incident paging halted across production cluster",
+    "description": "Urgent operational risk: zero alert notifications trigger during an active severity-1 outage.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Main load balancer dropping 100% of HTTPS traffic",
+    "description": "TLS handshake failures block all browser and mobile clients globally right now.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Team cannot download audit PDFs needed for tomorrow's inspection",
+    "description": "Downloading any attachment returns 500 for finance auditors ahead of our mandatory morning filing deadline.",
+    "priority": "High"
+  },
+  {
+    "title": "Billing account at risk of suspension after failed card retry",
+    "description": "We entered a new payment method, however automatic collection still fails with an eviction notice in 24 hours.",
+    "priority": "High"
+  },
+  {
+    "title": "Okta SSO broken for West Coast support team — password fallback works",
+    "description": "Twenty agents cannot use SAML single sign-on today, forcing manual credential resets to keep shifts moving.",
+    "priority": "High"
+  },
+  {
+    "title": "Dashboard KPI queries timing out during peak support window",
+    "description": "Team Leads cannot monitor SLA compliance % due to 20-second timeouts, though individual tickets remain accessible.",
+    "priority": "High"
+  },
+  {
+    "title": "Queue assignment routing broken — unassigned backlog growing rapidly",
+    "description": "Round-robin stopped picking active agents this morning, leaving dozens of paid customer requests stuck in New.",
+    "priority": "High"
+  },
+  {
+    "title": "Duplicate $950 renewal charge needs reversal before fiscal cutoff",
+    "description": "Accounts payable flagged an unauthorized double debit that must be credited before accounting closes books tomorrow.",
+    "priority": "High"
+  },
+  {
+    "title": "Blocked customer portal invite code stopping key client launch today",
+    "description": "An onboarded partner group of 15 contacts cannot register on launch day due to unexpected invite rejection.",
+    "priority": "High"
+  },
+  {
+    "title": "Update accounts payable mailbox before next billing quarter",
+    "description": "Please change our statement recipient address to ap-team@evergreen.example for upcoming invoices.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Single agent needs timezone corrected on comment timestamps",
+    "description": "Timestamps in exported notes shift by two hours for one user profile; ticket handling still proceeds normally.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Minor pagination quirk when clearing search box on table page 3",
+    "description": "Resetting search leaves the page indicator on 3 briefly; clicking page 1 works fine.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Developer question regarding webhook signature payload encoding",
+    "description": "While building an internal integration this week, we want to confirm UTF-8 newline handling.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Promote senior agent account to Team Lead for next sprint",
+    "description": "No rush until Monday's rotation begins; please grant Team Lead assignment capabilities.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Attach PO reference to last month's paid statement PDF",
+    "description": "Our bookkeeper asked to include PO-7721 on the archived February receipt for routine recordkeeping.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Apply non-profit tax exemption certificate for future renewals",
+    "description": "Uploading our tax-exempt letter so upcoming statements next cycle reflect zero sales tax.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Nice-to-have idea: custom dashboard theme colors",
+    "description": "Optional branding enhancement for enterprise workspaces whenever product roadmap allows.",
+    "priority": "Low"
+  },
+  {
+    "title": "Tiny spelling typo inside help modal tooltip",
+    "description": "Spotted a minor typo in a secondary help tooltip; zero functional impact.",
+    "priority": "Low"
+  },
+  {
+    "title": "Request annual ISO 27001 compliance certificate PDF",
+    "description": "Routine yearly vendor documentation request for our procurement records with no rush.",
+    "priority": "Low"
+  },
+  {
+    "title": "Weekend support desk operating hours inquiry",
+    "description": "General question for our onboarding handbook about standard Saturday and Sunday coverage.",
+    "priority": "Low"
+  },
+  {
+    "title": "Future feature suggestion: scheduled weekly analytics digest email",
+    "description": "Would be convenient in future releases to receive automated Monday summary charts.",
+    "priority": "Low"
+  },
+  {
+    "title": "Where can staff bookmark official user guides and release logs?",
+    "description": "General request for documentation URLs to share with incoming interns.",
+    "priority": "Low"
+  },
+  {
+    "title": "Book an optional product tour session next month",
+    "description": "No deadline; our operations manager would like an introductory walkthrough in a few weeks.",
+    "priority": "Low"
+  }
+]

@@ -1,0 +1,114 @@
+[
+  {
+    "text": "Many thanks for taking care of that permissions request so quickly, everything works smoothly!",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Really impressed by your clear walkthrough today; our agents feel confident using the queue.",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Awesome news, the corrected tax receipt arrived and finance approved it right away!",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "You solved the SAML certificate mismatch in minutes—grateful for the wonderful assistance!",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Our team is very happy with how seamlessly the migration completed without downtime.",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Thank you kindly for the helpful reply and fast credit adjustment!",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Great experience working with your desk this week; problem solved cleanly!",
+    "sentiment": "Positive"
+  },
+  {
+    "text": "Could you forward our ISO 27001 PDF for our annual procurement checklist?",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Please change the statement recipient address to ap@evergreen.example starting next quarter.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Checking whether prepared statements need disabling when using pgBouncer transaction mode.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "We have 12 new hires joining Monday and want to book an introductory training session.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Here is reference PO-7721 for our February PDF invoice filing.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Please advise on Saturday and Sunday coverage hours before our European rollout.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Requesting read-only sandbox credentials whenever convenient next week.",
+    "sentiment": "Neutral"
+  },
+  {
+    "text": "Attachment uploads silently vanish when the filename contains parentheses, which is frustrating.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "Pagination drops ticket records across pages when sorting High priority items, causing missed work.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "Dashboard SLA queries keep timing out after 20 seconds during afternoon traffic.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "Unfortunately our Okta sign-in fails for West Coast staff and forces manual password resets.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "Round-robin routing stopped assigning tickets properly, leaving a growing unassigned backlog.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "An invite code rejected 15 partner contacts on launch day without a clear explanation.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "Exported CSV timestamps still drift by two hours compared to the ticket sidebar.",
+    "sentiment": "Negative"
+  },
+  {
+    "text": "UNACCEPTABLE!! All production traffic is dead and your team is completely unresponsive!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "I am livid!! You debited $950 twice and ignored three urgent messages about reversing it!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "Ridiculous incompetence! Every buyer hits 500 crashes at checkout and we are losing sales NOW!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "Fix this outrageous security leak immediately or we terminate our agreement and call legal!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "Are you serious?! Our 500-person organization is locked out again and nobody answered!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "Worst outage handling imaginable! Zero notifications fired while customers blasted our phones!!",
+    "sentiment": "Angry"
+  },
+  {
+    "text": "Fed up with broken promises!! Resolve this disaster today or expect an immediate chargeback!",
+    "sentiment": "Angry"
+  }
+]

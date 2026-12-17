@@ -1,0 +1,362 @@
+[
+  {
+    "title": "Complete production outage — all customer portals unreachable",
+    "description": "Every request across our entire organization returns 503 Service Unavailable right now. Support agents and customers are locked out completely.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Emergency: database connection pool exhausted across workspace",
+    "description": "Production traffic halted ten minutes ago with FATAL too many clients errors. Ticket intake and agent console are completely down.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Critical security vulnerability — unauthorized user sessions active",
+    "description": "An ex-administrator token still accesses tenant data after immediate offboarding. We urgently need session revocation and emergency audit.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Payment processing down — checkout failing for every buyer",
+    "description": "All credit card transactions on live checkout fail with gateway timeout since 08:15 UTC, causing immediate revenue loss.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "SSO outage blocking all 350 employees from signing in",
+    "description": "Our Okta authentication loop rejects every staff login with HTTP 500 across the whole company this morning.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Severe data loss suspected — customer attachments missing",
+    "description": "Files uploaded today disappear immediately and return 404 across multiple enterprise tickets. Please escalate immediately.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "TLS certificate expired on production API domain",
+    "description": "Browsers and automated integrations reject connections with ERR_CERT_DATE_INVALID, halting live webhook and portal operations.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Urgent: Webhook delivery queue completely stalled during incident",
+    "description": "Zero automated PagerDuty or ticket webhooks have fired for 45 minutes while critical customer alerts are piling up.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "All support agents locked out of ticket detail screen",
+    "description": "Opening any active ticket crashes with an unhandled 500 server error for every agent on shift right now.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Live system unresponsive — emergency restart needed",
+    "description": "API latency jumped past 60 seconds and health checks fail continuously, causing severe customer-facing downtime.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Critical breach: wrong company tickets visible after sign-in",
+    "description": "Urgent privacy emergency! One client briefly reported seeing external records; please pause tenant routing and investigate now.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Automated fraud lockout disabled main billing organization",
+    "description": "Our entire customer portal became inaccessible minutes ago with INACTIVE_COMPANY errors during a major client launch.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Production password reset emails stopped completely",
+    "description": "SMTP relay throws fatal TLS failures so no user can complete urgent password recovery right now.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "API gateway returning 502 Bad Gateway globally",
+    "description": "Every client endpoint and health check is dead across regions since our scheduled deploy window ended.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Urgent payroll integration stalled before midnight cutoff",
+    "description": "Critical batch jobs fail with 500 crashes, blocking legally required disbursements due within two hours.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Account takeover alert — unrecognized Admin account created",
+    "description": "Immediate security response needed: unauthorized user modification appeared in our workspace audit logs moments ago.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Ransomware or credential leak suspected on webhook secret",
+    "description": "Our repository scanner flagged an exposed webhook signing secret; please rotate keys immediately as a critical security incident.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "Complete outage of file downloads preventing customer onboarding",
+    "description": "Every PDF contract download fails with 500 across the platform while our launch event is underway.",
+    "priority": "Urgent"
+  },
+  {
+    "title": "SSO login broken for regional sales team since update",
+    "description": "Twelve sales representatives in Europe cannot sign in via SAML; manual password login still works as a temporary workaround for leads.",
+    "priority": "High"
+  },
+  {
+    "title": "Overdue invoice charge failed — risk of service suspension tomorrow",
+    "description": "Our finance team updated the corporate card, but payment retry fails and our workspace warns of suspension within 24 hours.",
+    "priority": "High"
+  },
+  {
+    "title": "Attachment uploads failing for all PDF documents",
+    "description": "Customers can still open tickets with text, however attaching required compliance PDFs throws HTTP 422 validation errors repeatedly.",
+    "priority": "High"
+  },
+  {
+    "title": "Major slowdown on ticket queue search (15+ second delays)",
+    "description": "Agents can still process tickets, but filtered search takes over 15 seconds per query during peak business hours.",
+    "priority": "High"
+  },
+  {
+    "title": "SLA breach notifications not reaching Team Leads",
+    "description": "Tickets are visibly marked overdue in the dashboard, yet escalation alerts fail to deliver to the Team Lead notification bell.",
+    "priority": "High"
+  },
+  {
+    "title": "VIP client contact cannot reopen resolved ticket within 5 days",
+    "description": "Clicking Reopen returns an unexpected 422 error even though the ticket was resolved yesterday, blocking an active escalation.",
+    "priority": "High"
+  },
+  {
+    "title": "Round-robin assignment skipping half of available agents",
+    "description": "Incoming customer tickets pile up onto two agents while four other active available agents receive zero assignments today.",
+    "priority": "High"
+  },
+  {
+    "title": "Duplicate credit card charge of $1,200 needs fast reversal",
+    "description": "Our corporate account was charged twice this morning; finance needs prompt refund processing before month-end close tomorrow.",
+    "priority": "High"
+  },
+  {
+    "title": "CSV export failing on monthly compliance report before audit",
+    "description": "Downloading ticket history for our external audit deadline Friday terminates with a gateway error above 500 rows.",
+    "priority": "High"
+  },
+  {
+    "title": "API rate limit 429 blocking hourly CRM synchronization",
+    "description": "Our automated sync misses customer updates every hour due to tight burst quotas, delaying onboarding for paying clients.",
+    "priority": "High"
+  },
+  {
+    "title": "Two agents hitting constant 409 conflicts even without concurrent edits",
+    "description": "Saving status updates on newly assigned tickets requires retrying three times before version sync stabilizes.",
+    "priority": "High"
+  },
+  {
+    "title": "Customer reply fails to resume SLA timer from Waiting on Customer",
+    "description": "Clients replied yesterday, but tickets remain stuck in Waiting on Customer instead of moving back to In Progress.",
+    "priority": "High"
+  },
+  {
+    "title": "Locked out Admin needs rapid MFA recovery before shift handoff",
+    "description": "Our sole daytime Admin lost her authenticator phone today and cannot manage agent availability for incoming queues.",
+    "priority": "High"
+  },
+  {
+    "title": "Webhook HMAC verification broke for staging integration launch",
+    "description": "Our partner integration goes live in 48 hours and signature mismatch errors block final end-to-end sign-off.",
+    "priority": "High"
+  },
+  {
+    "title": "Notifications leaking internal-only snippet in preview title",
+    "description": "Please investigate quickly: a staff notification title briefly showed a truncated internal phrase in the summary.",
+    "priority": "High"
+  },
+  {
+    "title": "Enterprise onboarding blocked — invitation codes rejected for new tenant",
+    "description": "Twenty client users waiting to register today receive invalid invitation responses despite fresh active invite creation.",
+    "priority": "High"
+  },
+  {
+    "title": "Browser Save button hangs in Safari for engineering team",
+    "description": "Mac users on Safari must switch to Chrome to edit ticket fields because Save Changes spins indefinitely.",
+    "priority": "High"
+  },
+  {
+    "title": "Missing VAT receipt blocking enterprise contract renewal",
+    "description": "Procurement cannot clear final renewal approval this week without a corrected tax invoice PDF.",
+    "priority": "High"
+  },
+  {
+    "title": "Update corporate billing email address for next month's invoice",
+    "description": "Starting next billing cycle, please direct all PDF statements to invoices@oakwood.example instead of our old mailbox.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Clarify webhook retry intervals and HTTP header format",
+    "description": "Our developer is building a new connector this sprint and wants to confirm backoff timing when a receiver returns 503.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Date picker displays UTC day instead of local date in table",
+    "description": "The Created At column shows tomorrow's date late at night locally; hovering reveals the exact timestamp.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Generate fresh invitation code for one newly hired customer user",
+    "description": "Please send an invite code with max_uses=1 for Summit Logistics when a Team Lead has time today.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Pagination resets to page 1 after changing status filter",
+    "description": "Minor workflow annoyance: filtering the ticket table clears the current page number and jumps back to the top.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Question on downgrading seat count before next month's renewal",
+    "description": "We plan to drop from 20 to 15 seats next month and would like to verify how prorated credits appear on the next statement.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Single user needs role promoted from Support Agent to Team Lead",
+    "description": "Please elevate Jordan's permissions before next week's shift schedule updates so she can reassign backlog tickets.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Mobile viewport horizontal scroll on ticket history drawer",
+    "description": "On 375px phone screens the table needs sideways scrolling; desktop browsers render cleanly.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Apply tax exemption certificate prior to next quarterly billing",
+    "description": "Attached our state non-profit certificate to apply before next month's automatic invoice generation.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Unread badge count takes one extra refresh to clear to zero",
+    "description": "After marking notifications read, the bell badge updates on the next 30-second poll rather than immediately.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Assistance configuring custom SMTP relay for dev notifications",
+    "description": "Testing internal mail routing on port 587 and would appreciate documentation pointers on TLS options.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Merge two duplicate customer accounts created under work/personal mail",
+    "description": "One client registered twice; both profiles work, though we would like historical tickets unified cleanly this week.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Add purchase order number onto existing paid February PDF receipt",
+    "description": "For internal filing, could accounting add PO-2026-099 to last month's archived PDF invoice?",
+    "priority": "Medium"
+  },
+  {
+    "title": "Deactivate contractor user account following Friday project end",
+    "description": "Please schedule offboarding deactivation for external vendor account contractor@partner.example.",
+    "priority": "Medium"
+  },
+  {
+    "title": "CORS headers inquiry for internal analytics dashboard widget",
+    "description": "During internal tooling development, our frontend hits a staging CORS header warning we want to configure properly.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Single user profile still displays UTC timezone after update",
+    "description": "Changing my account timezone kept UTC in comment timestamps after saving; refreshing resolved most views.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Explain SLA pause calculation behavior during holidays",
+    "description": "Could you confirm whether Waiting on Customer pauses accumulate elapsed seconds continuously until customer replies?",
+    "priority": "Medium"
+  },
+  {
+    "title": "Inline long URL slightly stretches ticket description box",
+    "description": "Pasting an unbroken 180-character URL adds horizontal padding on desktop; readability remains unaffected.",
+    "priority": "Medium"
+  },
+  {
+    "title": "Suggestion: add dark mode toggle for night shift agents",
+    "description": "No rush at all—our team would enjoy an optional dark theme preference in future UI releases.",
+    "priority": "Low"
+  },
+  {
+    "title": "Cosmetic typo in footer copyright year",
+    "description": "Noticed a tiny capitalization typo in a secondary settings caption; purely visual and no impact on usage.",
+    "priority": "Low"
+  },
+  {
+    "title": "Request SOC 2 attestation and GDPR DPA PDF for annual review",
+    "description": "Our compliance vendor files need routine yearly documentation whenever convenient this month.",
+    "priority": "Low"
+  },
+  {
+    "title": "What are your standard support desk coverage hours?",
+    "description": "Just collecting general operational information for our internal welcome packet.",
+    "priority": "Low"
+  },
+  {
+    "title": "Feature idea: keyboard hotkeys for cycling through queue items",
+    "description": "Nice-to-have workflow enhancement for power users to jump between tickets using J/K keys.",
+    "priority": "Low"
+  },
+  {
+    "title": "Where can new hires find introductory product documentation?",
+    "description": "Looking for links to user guides and release notes so new employees can read through tutorials.",
+    "priority": "Low"
+  },
+  {
+    "title": "Optional CSV bulk import enhancement for CRM contacts",
+    "description": "Future product suggestion: importing spreadsheets of contacts in bulk would save setup clicks next quarter.",
+    "priority": "Low"
+  },
+  {
+    "title": "Schedule an optional onboarding walkthrough next month",
+    "description": "Whenever convenient in the coming weeks, we would like a casual demo of reporting features.",
+    "priority": "Low"
+  },
+  {
+    "title": "Inquiry about consulting partner referral program",
+    "description": "General partnerships question regarding implementation partner terms and contact information.",
+    "priority": "Low"
+  },
+  {
+    "title": "Accessibility VPAT summary document inquiry",
+    "description": "Can you share your standard WCAG 2.1 summary sheet for our procurement archive?",
+    "priority": "Low"
+  },
+  {
+    "title": "Saved filter bookmark tabs on tickets queue",
+    "description": "Wish-list UI idea: letting leads pin favorite filter presets on the sidebar for convenience.",
+    "priority": "Low"
+  },
+  {
+    "title": "Subscribe to monthly release notes changelog newsletter",
+    "description": "Where can operations staff subscribe to routine release summaries and feature highlights?",
+    "priority": "Low"
+  },
+  {
+    "title": "Data residency and backup region overview question",
+    "description": "Informational query for our compliance spreadsheet asking which cloud regions store hosted backups.",
+    "priority": "Low"
+  },
+  {
+    "title": "Feature wish: custom Slack emoji on notification cards",
+    "description": "Low-priority enhancement suggestion to customize formatting in optional alert digests.",
+    "priority": "Low"
+  },
+  {
+    "title": "Request sandbox workspace for training exercises next quarter",
+    "description": "No immediate deadline; hoping to arrange a practice sandbox environment before Q3 training.",
+    "priority": "Low"
+  },
+  {
+    "title": "Minor alignment spacing on profile avatar icon",
+    "description": "A small 2-pixel vertical offset appears next to initials in Chrome; purely cosmetic feedback.",
+    "priority": "Low"
+  },
+  {
+    "title": "Clarify general terminology differences between Agent and Lead roles",
+    "description": "Preparing an internal FAQ sheet and want a short summary of role definitions.",
+    "priority": "Low"
+  },
+  {
+    "title": "Future roadmap question regarding multi-language UI translation",
+    "description": "Curious if localized French and Spanish UI strings are planned sometime next year.",
+    "priority": "Low"
+  }
+]
